@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14203a">
+<link rel="icon" type="image/png" href="KJS.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="수동장부">
+<title>푸로찜총판 수동장부 양식 시스템 v1.0</title>
+<style>
+:root{
+  --navy:#14203a; --navy2:#1f3358; --ink:#16202e; --sub:#6b7a90;
+  --line:#e3e8ef; --bg:#f4f6fa; --card:#ffffff; --blue:#2563eb;
+  --green:#059669; --red:#dc2626; --amber:#d97706; --lockbg:#f1f5f9; --lockfg:#94a3b8;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+body{margin:0; font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif; background:var(--bg); color:var(--ink); font-size:14px}
+header{background:linear-gradient(135deg,var(--navy),var(--navy2)); color:#fff; padding:14px 16px; position:sticky; top:0; z-index:50}
+header h1{margin:0; font-size:17px; letter-spacing:-.5px}
+header .st{font-size:11px; opacity:.75; margin-top:2px}
+nav{display:flex; gap:6px; padding:8px 12px; overflow-x:auto; background:var(--navy); position:sticky; top:0}
+nav button{flex:0 0 auto; border:0; background:rgba(255,255,255,.12); color:#fff; padding:7px 12px; border-radius:18px; font-size:12.5px; font-weight:600; cursor:pointer}
+nav button.on{background:#fff; color:var(--navy)}
+main{max-width:1100px; margin:0 auto; padding:12px}
+.card{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:12px; box-shadow:0 1px 3px rgba(20,32,58,.06)}
+.sheet-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:10px}
+.sheet-card{border:1px solid var(--line); border-radius:12px; padding:13px; cursor:pointer; background:#fff; transition:.15s}
+.sheet-card:active{transform:scale(.98)}
+.sheet-card .no{display:inline-block; font-size:11px; font-weight:800; color:#fff; background:var(--blue); border-radius:6px; padding:2px 7px}
+.sheet-card .no.m{background:var(--green)}
+.sheet-card .no.info{background:var(--amber)}
+.sheet-card h3{margin:8px 0 4px; font-size:14.5px}
+.sheet-card p{margin:0; color:var(--sub); font-size:12px}
+.badge{font-size:10.5px; border-radius:5px; padding:1.5px 6px; font-weight:700}
+.badge.lock{background:#e0e7ff; color:#3730a3}
+.badge.open{background:#dcfce7; color:#166534}
+.toolbar{display:flex; flex-wrap:wrap; gap:7px; align-items:center; margin-bottom:10px}
+.toolbar input,.toolbar select{border:1px solid var(--line); border-radius:8px; padding:8px 10px; font-size:13px; background:#fff}
+.btn{border:0; border-radius:8px; padding:9px 14px; font-size:13px; font-weight:700; cursor:pointer; color:#fff; background:var(--blue)}
+.btn.gray{background:#64748b} .btn.green{background:var(--green)} .btn.red{background:var(--red)} .btn.ghost{background:#e2e8f0; color:var(--ink)}
+.tblwrap{overflow-x:auto; border:1px solid var(--line); border-radius:10px}
+table{border-collapse:collapse; width:100%; font-size:12.5px; min-width:640px}
+th{background:var(--navy); color:#fff; padding:8px 7px; font-size:12px; white-space:nowrap; position:sticky; top:0}
+td{border-top:1px solid var(--line); padding:7px; text-align:center; white-space:nowrap; cursor:pointer}
+tr.tot td{background:#eef2f8; font-weight:800; border-top:2px solid var(--navy)}
+tr.locked td{background:var(--lockbg); color:var(--lockfg)}
+td.cell.lockedcell{background:#e2e8f0; color:var(--lockfg)}
+td.cell:hover{outline:2px solid var(--blue); outline-offset:-2px}
+.statusbar{font-size:12px; color:var(--sub); margin:8px 0}
+.hrow td{text-align:left; font-size:12px; color:var(--sub)}
+.tagA{color:var(--red); font-weight:700} .tagB{color:var(--green); font-weight:700}
+dialog{border:0; border-radius:14px; padding:0; max-width:94vw; width:420px}
+dialog .dh{background:var(--navy); color:#fff; padding:12px 14px; font-weight:800; border-radius:14px 14px 0 0}
+dialog .db{padding:14px}
+dialog label{display:block; font-size:12px; color:var(--sub); margin:10px 0 4px}
+dialog input,dialog select{width:100%; border:1px solid var(--line); border-radius:8px; padding:9px; font-size:14px}
+.warnbox{background:#fef3c7; border:1px solid #fcd34d; border-radius:8px; padding:10px; font-size:12.5px; margin-top:10px}
+.guide h2{font-size:16px; border-left:4px solid var(--blue); padding-left:8px; margin:18px 0 8px}
+.guide h3{font-size:14px; margin:14px 0 6px}
+.guide p,.guide li{line-height:1.75}
+.guide .box{background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; padding:11px; margin:8px 0}
+.hidden{display:none}
+#printArea{display:none}
+@media print{
+  header,nav,.noprint{display:none !important}
+  body{background:#fff}
+  #printArea{display:block}
+  table{min-width:0} th,td{border:1px solid #999; color:#000}
+}
+.loading{text-align:center; color:var(--sub); padding:30px}
+.toast{position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--ink); color:#fff; padding:10px 18px; border-radius:20px; font-size:13px; z-index:99; opacity:0; transition:.25s}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📋 푸로찜총판 수동장부</h1>
+  <div class="st" id="syncStatus">연결 확인 중…</div>
+</header>
+
+<nav>
+  <button data-tab="sheets" class="on">🗂 시트 목록</button>
+  <button data-tab="history">🕘 수정이력</button>
+  <button data-tab="manual">📖 사용매뉴얼</button>
+  <button data-tab="design">📐 설계가이드</button>
+</nav>
+
+<main>
+  <!-- ===== 시트 목록 ===== -->
+  <section id="tab-sheets">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center">
+        <b>생성된 시트 (9개 + 관리 2개)</b>
+        <button class="btn ghost" onclick="loadMeta()">🔄 새로고침</button>
+      </div>
+      <p style="color:var(--sub); font-size:12px; margin:6px 0 12px">
+        파란 배지 = 매일 23시 자동연동 시트 / 초록 배지 = 매월 말일 19시 확정(출력용) 시트
+      </p>
+      <div class="sheet-grid" id="sheetGrid"><div class="loading">불러오는 중…</div></div>
+    </div>
+  </section>
+
+  <!-- ===== 시트 데이터 ===== -->
+  <section id="tab-data" class="hidden">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px">
+        <b id="dataTitle">시트</b>
+        <div>
+          <span class="badge open" id="lockBadge">확인중</span>
+          <button class="btn ghost" onclick="backToList()">← 목록</button>
+        </div>
+      </div>
+      <div class="toolbar noprint" id="filterBar"></div>
+      <div class="statusbar noprint" id="dataStatus"></div>
+      <div class="tblwrap" id="tableWrap"><div class="loading">불러오는 중…</div></div>
+      <div class="toolbar" style="margin-top:10px">
+        <button class="btn green" onclick="printSheet()">🖨 이 시트 출력(A4)</button>
+        <button class="btn ghost" onclick="loadData(curNo, true)">🔄 새로고침</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 수정이력 ===== -->
+  <section id="tab-history" class="hidden">
+    <div class="card">
+      <b>🕘 수동 수정 이력</b>
+      <p style="color:var(--sub); font-size:12px">웹앱에서 고치든, 구글시트에서 직접 고치든 전부 기록됩니다. <span class="tagA">이전값</span> → <span class="tagB">변경값</span></p>
+      <div class="toolbar">
+        <select id="histFilter" onchange="loadHistory()">
+          <option value="0">전체 시트</option>
+        </select>
+        <button class="btn ghost" onclick="loadHistory()">🔄 새로고침</button>
+      </div>
+      <div class="tblwrap" id="histWrap"><div class="loading">불러오는 중…</div></div>
+    </div>
+  </section>
+
+  <!-- ===== 사용매뉴얼 ===== -->
+  <section id="tab-manual" class="hidden guide">
+    <div class="card">
+      <h2>📖 사용 매뉴얼 (초등학생도 따라올 수 있어요)</h2>
+
+      <div class="box">이 웹앱은 <b>"자동 장부를 보고, 예쁘게 인쇄하고, 손으로 고친 것은 기록으로 남기는"</b> 도우미예요.
+      계산이나 입금 처리는 기존 12개 자동화 로봇이 하고, 이 시스템은 <b>노션을 절대 수정하지 않습니다(읽기만!)</b>.</div>
+
+      <h3>1. 화면 구성</h3>
+      <ul>
+        <li><b>🗂 시트 목록</b>: 9개 장부가 카드로 보여요. 카드를 누르면 내용이 열립니다.</li>
+        <li><b>🕘 수정이력</b>: 누가 언제 무엇을 바꿨는지 "역사책"처럼 쌓입니다.</li>
+      </ul>
+
+      <h3>2. 시트 두 종류 (중요!)</h3>
+      <ul>
+        <li><b>파란 배지(1,2,3,7,8번)</b> — <u>살아있는 장부</u>. 매일 밤 23시 로봇이 노션과 비교해서 최신값으로 갱신해요.</li>
+        <li><b>초록 배지(4,5,6,9번)</b> — <u>월말 스냅사진 장부</u>. 매달 말일 19시에 그날 그시각 모습으로 딱 찍혀서 고정됩니다. 인쇄 보관용!</li>
+      </ul>
+
+      <h3>3. 잠금(🔒) 표시 읽는 법</h3>
+      <p>행 전체가 회색이면 <b>"확정된 스냅사진"</b>이에요. 노션에서 값을 바꿔도 이 행은 그대로입니다.
+      다만 확정 때 비어 있던 칸은 나중에 값이 생기면 <b>"최초 입력"</b>으로만 채워집니다(변경이 아니라 처음 적는 것!).</p>
+
+      <h3>4. 값 고치기 (수동 수정)</h3>
+      <p>고치고 싶은 칸을 누르세요. 잠긴 칸이면 "정말 바꿀래?" 한 번 더 물어봅니다.
+      확인을 누르면 변경되고, 이전값 → 변경값이 <b>00_수정이력</b> 시트에 자동 기록돼요.</p>
+
+      <h3>5. 인쇄하기</h3>
+      <p>시트를 연 뒤 <b>🖨 이 시트 출력(A4)</b> 버튼 → 인쇄 화면에서 "용지: A4, 가로/세로 선택" 하면 표 전체가 예쁘게 나옵니다.</p>
+
+      <h3>6. 검색/필터</h3>
+      <p>시트 안의 검색창에 <b>납품일자·거래처·납품형태·제2배송지·집계월·최종 적용단가</b> 중 원하는 값을 넣으면 해당 건만 찾아줍니다.</p>
+
+      <h3>7. 자동 흐름 한눈에</h3>
+      <ul>
+        <li><b>매일 23시</b> → 1,2,3,7,8번 시트를 노션과 비교해 갱신(추가/수정). 잠긴 행은 무시.</li>
+        <li><b>매월 말일 19시</b> → 4,5,6,9번 시트를 새로 만들어 고정. 4·5번은 이번 달에 <b>입금일자+납품일자 둘 다 있는</b> 건만, 6번은 <b>집계월 = 지난달</b>인 건만, 9번은 이번 달 납품된 입고 건만. 이미 지난달에 확정된 건은 <b>이중 출력 금지</b>라 자동으로 빠집니다.</li>
+        <li><b>매월 말일 20시</b> → 1,2,3,7,8번 시트 값도 그달 기준으로 고정(잠금).</li>
+      </ul>
+
+      <h3>8. 혹시 안 되면</h3>
+      <ul>
+        <li>"연결 안 됨" 글자가 보이면 → Code.gs를 <b>웹앱으로 배포</b>했는지, index.html 상단 <b>GAS_URL</b>에 배포 주소를 붙여넣었는지 확인하세요.</li>
+        <li>시트가 비어 있으면 → Apps Script에서 <b>dailySync23</b> 을 한 번 손으로 실행해 보세요(노션 토큰 에러 메시지가 나오면 스크립트 속성 NOTION_TOKEN 확인).</li>
+        <li>전체 건강검진은 Apps Script에서 <b>runSelfTest</b> 실행 → 통과/실패 목록이 나옵니다.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ===== 설계가이드 ===== -->
+  <section id="tab-design" class="hidden guide">
+    <div class="card">
+      <h2>📐 설계가이드 — 이 시스템은 어떻게 만들어졌나</h2>
+
+      <h3>① 큰 그림 (3층 집)</h3>
+      <div class="box">
+        <b>노션(원본 창고)</b> → <b>GAS(매일 23시/월말 19시·20시에 창고를 훑는 관리인)</b> → <b>구글시트(복사 장부 9권 + 대장 2권)</b> → <b>이 웹앱(장부를 보고 인쇄하는 창구)</b>
+      </div>
+
+      <h3>② 왜 노션을 안 고치나?</h3>
+      <p>기존 12개 로봇이 노션을 바꾸고 있어요. 여기가 같이 바꾸면 서로 밟아서 사고가 납니다. 그래서 이 시스템은 <b>읽기 전용</b> — 충돌 위험이 0입니다.</p>
+
+      <h3>③ "잠금"의 원리 (스냅사진 방식)</h3>
+      <p>확정 트리거가 도는 순간, 각 행의 값을 <b>00_확정대장</b>에 문자열로 통째로 저장합니다(스냅사진).
+      이후 매일 연동 로봇은 ①대장에 없는 행 → 자유 갱신 ②대장에 있는 행 → <b>당시 비어있던 칸만</b> 새 값으로 채움(최초 입력), <b>값이 있던 칸은 절대 안 건드림</b>.
+      이게 "노션이 A→B로 바꿔도 예전 값 A가 유지된다"는 요청의 정확한 구현입니다.</p>
+
+      <h3>④ 이중 출력 방지의 원리</h3>
+      <p>월말 19시에 월간 시트에 올라간 페이지는 대장에 "확정 도장(페이지ID)"이 찍힙니다.
+      다음 달 19시에 후보를 뽑을 때 도장 찍힌 페이지는 아예 후보에서 제외 → 같은 내역이 두 달에 걸쳐 두 번 인쇄되는 일이 없습니다.</p>
+
+      <h3>⑤ 입금+납품 규칙</h3>
+      <p>4·5번 시트 후보 = <b>출고 AND 이번 달에 입금일자 있음 AND 납품일자 존재</b>.
+      입금만 있고 납품일자가 비었으면 이번 달에 안 나오고, 다음 달에 납품일자가 채워지는 순간 그 달 19시 리스트에 처음 등장합니다(이때도 대장 도장으로 중복 방지).</p>
+
+      <h3>⑥ 6번 시트의 특별 규칙</h3>
+      <p>말일 19시 기준 <b>집계월 = 해당월 직전월</b>인 출고 건만 모읍니다. (예: 12/31 19시 → 집계월 2026-11)</p>
+
+      <h3>⑦ 수정이력의 두 통로</h3>
+      <ul>
+        <li><b>웹앱에서 고침</b> → GAS가 기록(이전값·변경값·확정예외 여부까지)</li>
+        <li><b>구글시트에서 직접 고침</b> → 시트의 onEdit이 자동 감지해 같은 대장에 기록</li>
+      </ul>
+      <p>그래서 "어디서 바꿨는지"와 무관하게 역사가 한 곳에 모입니다.</p>
+
+      <h3>⑧ 시트 구조</h3>
+      <p>9개 데이터 시트 + <b>00_확정대장</b>(잠금 대장) + <b>00_수정이력</b>(역사책) + <b>보관_번호_YYYY-MM</b>(월말 자동 사본). 마지막 숨김 열에 페이지ID를 넣어 노션 행과 1:1로 연결합니다. 시트 열 순서와 총계 규칙(총 갯수/총합)은 <b>runSelfTest</b>가 요청서 표와 글자 단위로 대조 검증합니다.</p>
+
+      <h3>⑨ 트리거 3개 (설치 시 자동 생성)</h3>
+      <ul>
+        <li>dailySync23 — 매일 23시</li>
+        <li>monthlyTick19 — 매일 19시에 깨어나 <b>말일 판정</b> 후에만 월간 확정 수행</li>
+        <li>monthlyTick20 — 매일 20시에 깨어나 <b>말일 판정</b> 후에만 일간 시트 잠금</li>
+      </ul>
+      <p>GAS는 "매월 말일" 트리거가 없어서, 매일 도는 트리거가 "내일이 1일인가?"를 확인하는 방식으로 정확히 말일에만 일합니다.</p>
+    </div>
+  </section>
+</main>
+
+<div id="printArea"></div>
+<dialog id="editDlg">
+  <div class="dh" id="dlgTitle">값 수정</div>
+  <div class="db">
+    <label>현재 값</label>
+    <input id="dlgOld" disabled>
+    <label id="dlgOldLbl">새 값</label>
+    <div id="dlgInputWrap"><input id="dlgNew"></div>
+    <div class="warnbox hidden" id="dlgWarn"></div>
+    <div style="display:flex; gap:8px; margin-top:14px">
+      <button class="btn" style="flex:1" onclick="confirmEdit()">저장</button>
+      <button class="btn ghost" style="flex:1" onclick="document.getElementById('editDlg').close()">취소</button>
+    </div>
+  </div>
+</dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================================================================
+ * ★★★ 설치 시 딱 한 곳만 고치세요 ★★★
+ * Code.gs [배포 > 웹앱] 주소를 아래 GAS_URL 에 붙여넣으세요.
+ * 예: const GAS_URL = 'https://script.google.com/macros/s/AKfy..../exec';
+ * ================================================================ */
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbwkXIOTi0wI-K6utjGwWWml0zZNSNND1l7QX6N3j2cZ2q_kAJ4VpLhO-4DSX-SqFPw/exec';
+
+let meta = [], curNo = 0, curData = null, curFilters = {};
+let editCtx = null;
+
+/* ---------- GAS 호출 ---------- */
+async function call(action, params = {}) {
+  if (!GAS_URL || GAS_URL.indexOf('PASTE_') === 0) {
+    throw new Error('GAS_URL 미설정: index.html 상단 GAS_URL에 Code.gs 웹앱 배포 주소를 붙여넣으세요.');
+  }
+  const res = await fetch(GAS_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action, params }),
+    redirect: 'follow'
+  });
+  const j = await res.json();
+  if (!j.ok) throw new Error(j.error || '알 수 없는 오류');
+  return j.data;
+}
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+function esc(v) { return String(v === null || v === undefined ? '' : v).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function fmt(v) {
+  if (v === null || v === undefined || v === '') return '';
+  if (typeof v === 'number' && !Number.isInteger(v)) return v.toLocaleString('ko-KR', {maximumFractionDigits:1});
+  if (typeof v === 'number') return v.toLocaleString('ko-KR');
+  return v;
+}
+
+/* ---------- 탭 ---------- */
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.remove('on'));
+  b.classList.add('on');
+  ['sheets','data','history','manual','design'].forEach(t => {
+    const el = document.getElementById('tab-' + t);
+    if (el) el.classList.toggle('hidden', t !== b.dataset.tab);
+  });
+  if (b.dataset.tab === 'history') loadHistory();
+});
+function showTab(name) {
+  const b = document.querySelector('nav button[data-tab="' + name + '"]');
+  if (b) b.click();
+}
+function backToList() { showTab('sheets'); }
+
+/* ---------- 시트 목록 ---------- */
+async function loadMeta() {
+  const g = document.getElementById('sheetGrid');
+  try {
+    const d = await call('meta');
+    meta = Array.isArray(d) ? d : [];
+    const info = meta.find(m => m.kind === 'info');
+    if (info) {
+      document.getElementById('syncStatus').textContent =
+        '마지막 연동(23시): ' + info.lastSync23 + ' · 마지막 확정(19시): ' + info.lastFinal19 + ' · 마지막 잠금(20시): ' + info.lastConfirm20;
+    }
+    g.innerHTML = meta.filter(m => m.kind !== 'info').map(m => {
+      const cls = m.kind === 'monthly' ? 'm' : '';
+      return `<div class="sheet-card" onclick="openSheet(${m.no})">
+        <span class="no ${cls}">${m.no}번 · ${m.kind === 'monthly' ? '월간확정' : '매일연동'}</span>
+        <h3>${esc(m.name)}</h3>
+        <p>${m.rows}행 · 잠금 ${m.locked}행 · 열 ${m.cols.length}개</p>
+      </div>`;
+    }).join('');
+  } catch (e) {
+    g.innerHTML = `<div class="loading">⚠️ ${esc(e.message)}</div>`;
+    document.getElementById('syncStatus').textContent = '연결 안 됨';
+  }
+}
+
+/* ---------- 시트 데이터 ---------- */
+function openSheet(no) {
+  curNo = no; curFilters = {};
+  showTab('data');
+  buildFilterBar();
+  loadData(no);
+}
+function buildFilterBar() {
+  const m = meta.find(x => x.no === curNo); if (!m) return;
+  document.getElementById('dataTitle').textContent = m.no + '번 · ' + m.name;
+  const bar = document.getElementById('filterBar');
+  bar.innerHTML = m.filterFields.map(f =>
+    `<input placeholder="${esc(f)} 검색" id="f_${esc(f)}" onkeydown="if(event.key==='Enter')applyFilters()">`
+  ).join('') + `<button class="btn ghost" onclick="applyFilters()">🔍 검색</button>
+  <button class="btn ghost" onclick="clearFilters()">지우기</button>`;
+}
+function applyFilters() {
+  const m = meta.find(x => x.no === curNo); if (!m) return;
+  curFilters = {};
+  m.filterFields.forEach(f => {
+    const el = document.getElementById('f_' + f);
+    if (el && el.value.trim()) curFilters[f] = el.value.trim();
+  });
+  loadData(curNo);
+}
+function clearFilters() { buildFilterBar(); curFilters = {}; loadData(curNo); }
+
+async function loadData(no, keepScroll) {
+  const w = document.getElementById('tableWrap');
+  try {
+    const d = await call('data', { sheetNo: no, filters: curFilters });
+    curData = d;
+    renderData();
+    const lockedN = d.locked.filter(Boolean).length;
+    const badge = document.getElementById('lockBadge');
+    badge.textContent = d.kind === 'monthly' ? '월간확정(스냅사진)' : '매일연동 · 잠금 ' + lockedN + '행';
+    badge.className = 'badge ' + (d.kind === 'monthly' ? 'lock' : 'open');
+    document.getElementById('dataStatus').textContent =
+      `표시 ${d.rows.length}건 · 총합은 마지막 행(총계) · 잠긴 행은 회색 (수동 수정은 칸 클릭)`;
+    if (keepScroll) toast('새로고침 완료');
+  } catch (e) {
+    w.innerHTML = `<div class="loading">⚠️ ${esc(e.message)}</div>`;
+  }
+}
+
+function renderData() {
+  const d = curData; if (!d) return;
+  const w = document.getElementById('tableWrap');
+  let html = '<table><thead><tr>' + d.headers.map(h => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>';
+  d.rows.forEach((row, ri) => {
+    const lockedRow = d.locked[ri];
+    html += '<tr class="' + (lockedRow ? 'locked' : '') + '">';
+    row.forEach((v, ci) => {
+      const isNo = ci === 0;
+      const cl = d.cellLocked[ri][ci];
+      html += `<td class="cell ${cl ? 'lockedcell' : ''}" ${isNo ? 'style="cursor:default;font-weight:700"' :
+        `onclick="openEdit(${ri},${ci})" title="${cl ? '확정 칸(수동예외 가능)' : '클릭하여 수정'}"`}>${esc(fmt(v))}</td>`;
+    });
+    html += '</tr>';
+  });
+  html += '<tr class="tot">' + d.totals.map(t => '<td>' + esc(fmt(t)) + '</td>').join('') + '</tr>';
+  html += '</tbody></table>';
+  w.innerHTML = html;
+}
+
+/* ---------- 인쇄 ---------- */
+function printSheet() {
+  const d = curData; if (!d) return;
+  const m = meta.find(x => x.no === curNo);
+  let html = `<h2 style="font-family:sans-serif">${esc(m.no)}번 · ${esc(m.name)}</h2>`;
+  html += '<table style="border-collapse:collapse"><thead><tr>' + d.headers.map(h => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>';
+  d.rows.forEach(row => { html += '<tr>' + row.map(v => '<td>' + esc(fmt(v)) + '</td>').join('') + '</tr>'; });
+  html += '<tr style="font-weight:800">' + d.totals.map(t => '<td>' + esc(fmt(t)) + '</td>').join('') + '</tr></tbody></table>';
+  document.getElementById('printArea').innerHTML = html;
+  window.print();
+}
+
+/* ---------- 수정 다이얼로그 ---------- */
+function openEdit(ri, ci) {
+  const d = curData; if (!d) return;
+  const col = d.headers[ci];
+  const cellLocked = d.cellLocked[ri][ci];
+  editCtx = { ri, ci, col, locked: cellLocked, needConfirm: false };
+  document.getElementById('dlgTitle').textContent = d.name + ' · ' + col + ' (행 ' + (ri + 1) + ')';
+  document.getElementById('dlgOld').value = d.rows[ri][ci];
+  document.getElementById('dlgNew').value = d.rows[ri][ci];
+  const warn = document.getElementById('dlgWarn');
+  if (cellLocked) {
+    warn.classList.remove('hidden');
+    warn.innerHTML = '🔒 이 칸은 <b>확정된 스냅사진 값</b>입니다. 저장 시 "수동 예외 변경"으로 처리되고 수정이력에 반드시 기록됩니다.';
+  } else {
+    warn.classList.add('hidden');
+  }
+  document.getElementById('editDlg').showModal();
+}
+async function confirmEdit() {
+  if (!editCtx) return;
+  const { ri, ci, col, locked } = editCtx;
+  const nv = document.getElementById('dlgNew').value;
+  try {
+    const r = await call('edit', { sheetNo: curNo, rowNo: ri, colHeader: col, newValue: nv, confirm: true });
+    document.getElementById('editDlg').close();
+    toast('저장 완료 — 수정이력에 기록됨' + (locked ? ' (확정값 수동예외)' : ''));
+    loadData(curNo, true);
+  } catch (e) {
+    if (e.message && e.message.indexOf('잠긴') >= 0) {
+      /* GAS가 재확인 요구 시 — 웹앱은 바로 confirm=true로 처리 */
+      try {
+        await call('edit', { sheetNo: curNo, rowNo: ri, colHeader: col, newValue: nv, confirm: true });
+        document.getElementById('editDlg').close();
+        toast('수동 예외 변경 완료 — 이력 기록됨');
+        loadData(curNo, true);
+      } catch (e2) { toast('저장 실패: ' + e2.message); }
+    } else {
+      toast('저장 실패: ' + e.message);
+    }
+  }
+}
+
+/* ---------- 수정이력 ---------- */
+async function loadHistory() {
+  const w = document.getElementById('histWrap');
+  const sel = document.getElementById('histFilter');
+  try {
+    const d = await call('history', { sheetNo: Number(sel.value || 0) });
+    if (sel.options.length <= 1) {
+      meta.filter(m => m.kind !== 'info').forEach(m => {
+        const o = document.createElement('option'); o.value = m.no; o.textContent = m.no + '번 · ' + m.name; sel.appendChild(o);
+      });
+    }
+    if (!d.length) { w.innerHTML = '<div class="loading">아직 기록이 없습니다.</div>'; return; }
+    let html = '<table><thead><tr><th>기록일시</th><th>시트</th><th>행</th><th>열(속성)</th><th>이전값</th><th>변경값</th><th>수정주체</th><th>메모</th></tr></thead><tbody>';
+    d.slice(0, 150).forEach(r => {
+      html += `<tr class="hrow"><td>${esc(r[0])}</td><td>${esc(r[1])}·${esc(r[2])}</td><td>${esc(r[3])}</td>
+      <td>${esc(r[5])}</td><td class="tagA">${esc(r[6])}</td><td class="tagB">${esc(r[7])}</td>
+      <td>${esc(r[8])}</td><td>${esc(r[9])}</td></tr>`;
+    });
+    html += '</tbody></table>';
+    w.innerHTML = html;
+  } catch (e) {
+    w.innerHTML = `<div class="loading">⚠️ ${esc(e.message)}</div>`;
+  }
+}
+
+/* ---------- 시작 ---------- */
+loadMeta();
+</script>
+</body>
+</html>
