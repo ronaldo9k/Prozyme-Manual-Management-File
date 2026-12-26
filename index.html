@@ -144,7 +144,7 @@ dialog input,dialog select{width:100%; border:1px solid var(--line); border-radi
   <!-- ===== 시트 데이터 ===== -->
   <section id="tab-data" class="hidden">
     <div class="card">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px">
+      <div class="noprint" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px">
         <b id="dataTitle">시트</b>
         <div>
           <span class="badge open" id="lockBadge">확인중</span>
@@ -155,7 +155,7 @@ dialog input,dialog select{width:100%; border:1px solid var(--line); border-radi
       <div class="noprint" id="facetBar"></div>
       <div class="statusbar noprint" id="dataStatus"></div>
       <div class="tblwrap" id="tableWrap"><div class="loading">불러오는 중…</div></div>
-      <div class="toolbar" style="margin-top:10px">
+      <div class="toolbar noprint" style="margin-top:10px">
         <button class="btn green" onclick="printSheet()">🖨 이 시트 인쇄 (A4)</button>
         <button class="btn ghost" onclick="loadData(curNo, true)">🔄 새로고침</button>
         <span id="extraBtns"></span>
@@ -320,7 +320,7 @@ dialog input,dialog select{width:100%; border:1px solid var(--line); border-radi
  * Code.gs [배포 > 웹앱] 주소를 아래 GAS_URL 에 붙여넣으세요.
  * 예: const GAS_URL = 'https://script.google.com/macros/s/AKfy..../exec';
  * ================================================================ */
-const GAS_URL = 'https://script.google.com/macros/s/AKfycbxPCTJnhwY5AXxJWsPd9IE0Rt33bDFHn44gPcZGC1kdOFlXvs472GqeMbeK3w8D2N0/exec';
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbzri_6A4i3ofGe7v8e4Hsiw343S3NQC1wgkWWsTQe9uKE4xD8mQDjqmZk0zSx8wQvtB/exec';
 
 const SYS_TITLE = '푸로찜총판 수동장부 양식 시스템 [최종] v10.0';
 
@@ -462,7 +462,8 @@ async function loadDiagnostics() {
       chips.push(`<div class="dchip warn">NOTION_TOKEN 미등록</div>`);
     }
     chips.push(`<div class="dchip">완결 자동확인(매시간): ${esc(d.lastWatch)}</div>`);
-    if (d.lastWatchLog) chips.push(`<div class="dchip">${esc(d.lastWatchLog).slice(0, 160)}</div>`);
+    /* [2026-12-26 수정] lastWatchLog("2025-12 완결 3/3 → 확정(4번 0 · …)") 문구는
+       화면에서 표시하지 않는다(쓸데없는 정보 — 사용자 요청으로 칩 자체를 제거). */
     box.innerHTML = chips.join('');
 
     /* v10.0: 9개 행수 버튼 삭제 → 연도 총합 / 월별 버튼으로 교체 */
@@ -678,9 +679,12 @@ function buildFacets() {
     }
   });
   el.innerHTML = html.length
-    ? `<div class="fpanel"><div style="display:flex;justify-content:space-between;align-items:center"><button class="fchip" id="facetToggle">🔎 간단 필터 펼치기 ▶</button><button class="btn ghost" id="facetClear" style="padding:4px 10px;font-size:12px">필터 지우기</button></div><div class="fbody hidden" id="facetBody">${html.join('')}</div></div>`
+    ? `<div class="fpanel"><div style="display:flex;justify-content:space-between;align-items:center"><button class="fchip ftg" id="facetToggle">🔎 간단 필터 펼치기 ▶</button><button class="btn ghost" id="facetClear" style="padding:4px 10px;font-size:12px">필터 지우기</button></div><div class="fbody hidden" id="facetBody">${html.join('')}</div></div>`
     : '';
-  /* [2026-12-26 개선] 기본 접힘 — 버튼을 눌러야 펼쳐진다 (리스트 보기가 우선) */
+  /* [2026-12-26 수정] 기본 접힘 — 버튼을 눌러야 펼쳐진다.
+     ※ 원인: 아래 .fchip 반복문이 토글 버튼의 onclick까지 덮어써서 클릭해도 펼쳐지지 않았다.
+     → 토글 버튼은 data-kind 가 없고 별도 클래스(ftg)로 분리해, data-kind 가 있는
+       실제 필터 칩에만 클릭 핸들러를 건다. */
   const ftg = document.getElementById('facetToggle');
   if (ftg) ftg.onclick = () => {
     const body = document.getElementById('facetBody');
@@ -688,7 +692,7 @@ function buildFacets() {
     body.classList.toggle('hidden');
     ftg.textContent = opening ? '🔎 간단 필터 접기 ▼' : '🔎 간단 필터 펼치기 ▶';
   };
-  el.querySelectorAll('.fchip').forEach(b => {
+  el.querySelectorAll('.fchip[data-kind]').forEach(b => {
     b.onclick = () => {
       if (b.dataset.kind === 'val') toggleFacet(b.dataset.col, b.dataset.val, b);
       else toggleNull(b.dataset.col, b.dataset.kind, b);
@@ -874,6 +878,7 @@ async function loadHistory() {
 document.title = SYS_TITLE;
 loadMeta();
 </script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"4edd5f8ec12a48cfa682ab8261b80a79","spa":2}' crossorigin="anonymous"></script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"4edd5f8ec12a48cfa682ab8261b80a79","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
