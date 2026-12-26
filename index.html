@@ -7,8 +7,8 @@
 <link rel="icon" type="image/png" href="KJS.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="수동장부">
-<title>푸로찜총판 수동장부 양식 시스템 v2.0</title>
+<meta name="apple-mobile-web-app-title" content="푸로찜총판 수동장부 양식 시스템 [최종] v10.0">
+<title>푸로찜총판 수동장부 양식 시스템 [최종] v10.0</title>
 <style>
 :root{
   --navy:#14203a; --navy2:#1f3358; --ink:#16202e; --sub:#6b7a90;
@@ -18,8 +18,8 @@
 *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
 body{margin:0; font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif; background:var(--bg); color:var(--ink); font-size:14px}
 header{background:linear-gradient(135deg,var(--navy),var(--navy2)); color:#fff; padding:14px 16px; position:sticky; top:0; z-index:50}
-header h1{margin:0; font-size:17px; letter-spacing:-.5px}
-header .st{font-size:11px; opacity:.75; margin-top:2px}
+header h1{margin:0; font-size:16px; letter-spacing:-.5px; line-height:1.35}
+header .st{font-size:11px; opacity:.8; margin-top:3px; line-height:1.5}
 nav{display:flex; gap:6px; padding:8px 12px; overflow-x:auto; background:var(--navy); position:sticky; top:0}
 nav button{flex:0 0 auto; border:0; background:rgba(255,255,255,.12); color:#fff; padding:7px 12px; border-radius:18px; font-size:12.5px; font-weight:600; cursor:pointer}
 nav button.on{background:#fff; color:var(--navy)}
@@ -68,7 +68,7 @@ dialog input,dialog select{width:100%; border:1px solid var(--line); border-radi
   header,nav,.noprint{display:none !important}
   body{background:#fff}
   #printArea{display:block}
-  table{min-width:0} th,td{border:1px solid #999; color:#000}
+  table{min-width:0} th,td{border:1px solid #999; color:#000; font-size:10px}
 }
 .loading{text-align:center; color:var(--sub); padding:30px}
 .toast{position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--ink); color:#fff; padding:10px 18px; border-radius:20px; font-size:13px; z-index:99; opacity:0; transition:.25s}
@@ -76,12 +76,38 @@ dialog input,dialog select{width:100%; border:1px solid var(--line); border-radi
 .diag{display:flex; flex-wrap:wrap; gap:8px; margin-top:8px}
 .diag .dchip{border-radius:8px; padding:6px 10px; font-size:12px; font-weight:700; background:#eff6ff; border:1px solid #bfdbfe}
 .diag .dchip.warn{background:#fef3c7; border-color:#fcd34d}
+
+/* ===== v10.0 신규: 필터 패널 / 진단 목록 버튼 ===== */
+.fpanel{border:1px solid var(--line); border-radius:10px; padding:10px; margin-bottom:10px; background:#fafbfe}
+.fpanel .frow{display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:7px}
+.fpanel .flab{font-size:11.5px; font-weight:800; color:var(--navy); min-width:66px}
+.fchip{border:1px solid var(--line); background:#fff; border-radius:14px; padding:4px 10px; font-size:12px; cursor:pointer; font-weight:600}
+.fchip.on{background:var(--blue); color:#fff; border-color:var(--blue)}
+.fchip.na{background:#eef2f8; color:var(--sub)}
+.fchip .cnt{opacity:.65; font-size:11px; margin-left:3px}
+.dbtn{border:1px solid #bfdbfe; background:#eff6ff; border-radius:9px; padding:8px 11px; font-size:12.5px; font-weight:700; cursor:pointer; color:#1e3a8a; text-align:left}
+.dbtn:hover{background:#dbeafe}
+.dbtn.ready{border-color:#86efac; background:#dcfce7; color:#166534}
+.dbtn.fin{border-color:#c7d2fe; background:#e0e7ff; color:#3730a3}
+.dbtn small{display:block; font-weight:600; font-size:11px; opacity:.85; margin-top:2px}
+.dgrp{margin-top:10px}
+.dgrp h4{margin:0 0 6px; font-size:12.5px; color:var(--navy)}
+.dgrp .dlist{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:6px}
+
+/* ===== v10.0 보완: 지난 연도 월별 버튼 접기/펼치기 ===== */
+.dyear{margin-top:8px}
+.dyear summary{cursor:pointer; font-size:12.5px; font-weight:800; color:#1e3a8a; background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:7px 10px; list-style:none}
+.dyear summary::-webkit-details-marker{display:none}
+.dyear summary::before{content:'▶ '; font-size:10px}
+.dyear[open] summary::before{content:'▼ '}
+.dyear summary:hover{background:#dbeafe}
+.dyear .dlist{margin-top:6px}
 </style>
 </head>
 <body>
 
 <header>
-  <h1>📋 푸로찜총판 수동장부</h1>
+  <h1>📋 푸로찜총판 수동장부 양식 시스템 [최종] v10.0</h1>
   <div class="st" id="syncStatus">연결 확인 중…</div>
 </header>
 
@@ -101,18 +127,19 @@ dialog input,dialog select{width:100%; border:1px solid var(--line); border-radi
         <button class="btn ghost" onclick="loadMeta()">🔄 새로고침</button>
       </div>
       <p style="color:var(--sub); font-size:12px; margin:6px 0 12px">
-        파란 배지 = 매일 23시 자동연동 시트 / 초록 배지 = 매월 말일 19시 확정(출력용) 시트. <b>카드를 누르면 내용이 열립니다.</b>
+        파란 배지 = 매일 23시 자동연동 시트 / 초록 배지 = 완결 월간확정(출력용) 시트. <b>카드를 누르면 내용이 열립니다.</b>
       </p>
       <div class="sheet-grid" id="sheetGrid"><div class="loading">불러오는 중…</div></div>
     </div>
     <div class="card">
       <b>🩺 노션 연동 진단</b>
-      <p style="color:var(--sub); font-size:12px; margin:6px 0 0">노션 "푸로찜 입출고 DB"에서 읽은 건수를 실시간으로 보여줍니다. 1·2·3번 시트 행수 = 출고 건수, 7·8번 시트 행수 = 입고 건수여야 합니다.</p>
+      <p style="color:var(--sub); font-size:12px; margin:6px 0 0">노션 "푸로찜 입출고 DB"를 <b>납품일자 기준</b>으로 연도 총합 / 월별로 나눠 실시간 건수를 보여줍니다. 버튼을 누르면 1번(출고)·7번(입고)과 같은 속성값으로 목록이 열립니다. <b>지난 연도의 월별 버튼은 기본 접혀 있고, 눌러서 펼칠 수 있습니다.</b></p>
       <div class="diag" id="diagBox"><div class="loading" style="padding:10px">확인 중…</div></div>
+      <div id="diagLists"></div>
     </div>
   </section>
 
-  <!-- ===== 시트 데이터 (v2.0: 카드를 누르면 이 섹션이 직접 열린다) ===== -->
+  <!-- ===== 시트 데이터 ===== -->
   <section id="tab-data" class="hidden">
     <div class="card">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px">
@@ -123,11 +150,13 @@ dialog input,dialog select{width:100%; border:1px solid var(--line); border-radi
         </div>
       </div>
       <div class="toolbar noprint" id="filterBar"></div>
+      <div class="noprint" id="facetBar"></div>
       <div class="statusbar noprint" id="dataStatus"></div>
       <div class="tblwrap" id="tableWrap"><div class="loading">불러오는 중…</div></div>
       <div class="toolbar" style="margin-top:10px">
-        <button class="btn green" onclick="printSheet()">🖨 이 시트 출력(A4)</button>
+        <button class="btn green" onclick="printSheet()">🖨 이 시트 인쇄 (A4)</button>
         <button class="btn ghost" onclick="loadData(curNo, true)">🔄 새로고침</button>
+        <span id="extraBtns"></span>
       </div>
     </div>
   </section>
@@ -152,47 +181,57 @@ dialog input,dialog select{width:100%; border:1px solid var(--line); border-radi
     <div class="card">
       <h2>📖 사용 매뉴얼 (초등학생도 따라올 수 있어요)</h2>
 
-      <div class="box">이 웹앱은 <b>"자동 장부를 보고, 예쁘게 인쇄하고, 손으로 고친 것은 기록으로 남기는"</b> 도우미예요.
+      <div class="box">이 웹앱은 <b>"완결된 달을 확인하고, 예쁘게 인쇄하고, 손으로 고친 것은 기록으로 남기는"</b> 도우미예요.
       계산이나 입금 처리는 기존 12개 자동화 로봇이 하고, 이 시스템은 <b>노션을 절대 수정하지 않습니다(읽기만!)</b>.</div>
 
       <h3>1. 화면 구성</h3>
       <ul>
         <li><b>🗂 시트 목록</b>: 9개 장부가 카드로 보여요. <b>카드를 누르면 그 장부 내용이 바로 열립니다.</b></li>
-        <li><b>🩺 연동 진단</b>: 노션에서 몇 건을 읽어 왔는지 숫자로 확인합니다.</li>
+        <li><b>🩺 연동 진단</b>: 노션 건수를 <b>연도 총합 / 월별</b>로 보여주고, 버튼을 누르면 그 목록이 열립니다. 지난 연도 월별은 접혀 있습니다.</li>
         <li><b>🕘 수정이력</b>: 누가 언제 무엇을 바꿨는지 "역사책"처럼 쌓입니다.</li>
       </ul>
 
       <h3>2. 시트 두 종류 (중요!)</h3>
       <ul>
-        <li><b>파란 배지(1,2,3,7,8번)</b> — <u>살아있는 장부</u>. 매일 밤 23시 로봇이 노션과 비교해서 최신값으로 갱신해요. 출고 건은 1·2·3번에, 입고 건은 7·8번에 똑같은 개수로 쌓입니다.</li>
-        <li><b>초록 배지(4,5,6,9번)</b> — <u>월말 스냅사진 장부</u>. 매달 말일 19시에 그날 그시각 모습으로 딱 찍혀서 고정됩니다. 인쇄 보관용!</li>
+        <li><b>파란 배지(1,2,3,7,8번)</b> — <u>살아있는 장부</u>. 매일 밤 23시 로봇이 노션과 비교해서 최신값으로 갱신해요.</li>
+        <li><b>초록 배지(4,5,6,9번)</b> — <u>월간 확정 장부</u>. 그 달이 <b>100% 완결</b>되는 순간(매시간 자동 확인) 자동으로 채워지고, 인쇄해서 종이로 보관합니다.</li>
       </ul>
 
-      <h3>3. 잠금(🔒) 표시 읽는 법</h3>
+      <h3>3. "완결"이란? (v10.0의 핵심)</h3>
+      <p>노션 페이지를 <b>납품일자 기준</b>으로 그 달에 모아 봤을 때, <b>모든 페이지에 납품일자와 입금일자가 다 적혀 있으면</b> 그 달은 완결입니다.
+      완결되면 4·5·6·9번 시트에 그 달 목록이 바로 만들어지고, 진단 영역의 그 달 버튼이 <b>초록색 "완결"</b>으로 바뀝니다.
+      아직 덜 찬 달은 <b>"진행중 12/15 (80%)"</b>처럼 표시되고, 버튼을 누르면 <b>빠진 페이지만</b> "미완결" 표시로 보입니다.</p>
+
+      <h3>4. 잠금(🔒) 표시 읽는 법</h3>
       <p>행 전체가 회색이면 <b>"확정된 스냅사진"</b>이에요. 노션에서 값을 바꿔도 이 행은 그대로입니다.
       다만 확정 때 비어 있던 칸은 나중에 값이 생기면 <b>"최초 입력"</b>으로만 채워집니다(변경이 아니라 처음 적는 것!).</p>
 
-      <h3>4. 값 고치기 (수동 수정)</h3>
+      <h3>5. 값 고치기 (수동 수정)</h3>
       <p>고치고 싶은 칸을 누르세요. 잠긴 칸이면 "정말 바꿀래?" 한 번 더 물어봅니다.
       확인을 누르면 변경되고, 이전값 → 변경값이 <b>00_수정이력</b> 시트에 자동 기록돼요.</p>
 
-      <h3>5. 인쇄하기</h3>
-      <p>시트를 연 뒤 <b>🖨 이 시트 출력(A4)</b> 버튼 → 인쇄 화면에서 "용지: A4, 가로/세로 선택" 하면 표 전체가 예쁘게 나옵니다.</p>
+      <h3>6. 인쇄하기</h3>
+      <p>시트를 연 뒤 <b>🖨 이 시트 인쇄 (A4)</b> 버튼 → 인쇄 화면에서 "용지: A4, 가로/세로 선택" 하면 표 전체가 예쁘게 나옵니다.
+      지난달 보관본을 인쇄하려면 시트 화면 오른쪽 위 <b>보관본 선택</b>에서 달을 고르세요.</p>
 
-      <h3>6. 검색/필터</h3>
-      <p>시트 안의 검색창에 <b>납품일자·거래처·납품형태·제2배송지·집계월·최종 적용단가</b> 중 원하는 값을 넣으면 해당 건만 찾아줍니다.</p>
+      <h3>7. 필터 사용법 (v10.0 신규)</h3>
+      <p>목록 위에 <b>칩(동그란 버튼)</b>이 속성별로 보입니다.
+      값이 몇 개 안 되는 속성(제품명·납품형태·최종 적용단가·상태 등)은 <b>값을 눌러 그 값만</b> 모아 볼 수 있고,
+      택배비·제2배송지·비고·명세표관리번호·박스히어로완료처럼 <b>값이 있거나 없거나</b> 하는 속성은 <b>있음/없음</b> 칩으로 걸러냅니다.
+      여러 개를 동시에 켜면 <b>모두 만족</b>하는 행만 남습니다.</p>
 
-      <h3>7. 자동 흐름 한눈에</h3>
+      <h3>8. 자동 흐름 한눈에</h3>
       <ul>
-        <li><b>매일 23시</b> → 1,2,3,7,8번 시트를 노션과 비교해 갱신(추가/수정). 잠긴 행은 무시. <b>한 시트에서 문제가 생겨도 나머지 시트는 반드시 처리</b>됩니다(v2.0 개선).</li>
-        <li><b>매월 말일 19시</b> → 4,5,6,9번 시트를 새로 만들어 고정. 4·5번은 이번 달에 <b>입금일자+납품일자 둘 다 있는</b> 건만, 6번은 <b>집계월 = 지난달</b>인 건만, 9번은 이번 달 납품된 입고 건만. 이미 지난달에 확정된 건은 <b>이중 출력 금지</b>라 자동으로 빠집니다.</li>
+        <li><b>매시간</b> → 노션을 훑어 <b>완결된 달</b>이 있는지 보고, 있으면 4·5·6·9번을 그 자리에서 확정합니다.</li>
+        <li><b>매일 23시</b> → 1,2,3,7,8번 시트를 노션과 비교해 갱신(추가/수정). 잠긴 행은 무시.</li>
+        <li><b>매월 말일 19시</b> → 안전망. 아직 확정 안 된 그 달을 확정(이미 완결로 확정됐으면 건너뜀).</li>
         <li><b>매월 말일 20시</b> → 1,2,3,7,8번 시트 값도 그달 기준으로 고정(잠금).</li>
       </ul>
 
-      <h3>8. 혹시 안 되면</h3>
+      <h3>9. 혹시 안 되면</h3>
       <ul>
         <li>"연결 안 됨" 글자가 보이면 → Code.gs를 <b>웹앱으로 배포</b>했는지, index.html 상단 <b>GAS_URL</b>에 배포 주소를 붙여넣었는지 확인하세요.</li>
-        <li>시트가 비어 있으면 → Apps Script에서 <b>dailySync23</b> 을 한 번 손으로 실행해 보세요(노션 토큰 에러 메시지가 나오면 스크립트 속성 NOTION_TOKEN 확인).</li>
+        <li>시트가 비어 있으면 → Apps Script에서 <b>dailySync23</b> 을 한 번 손으로 실행해 보세요.</li>
         <li>진단 카드에서 <b>입고 = 0건</b>이면 → 노션 제목(입출고)에 "입고" 글자가 정확히 들어 있는지 확인하세요.</li>
         <li>전체 건강검진은 Apps Script에서 <b>runSelfTest</b> 실행 → 통과/실패 목록이 나옵니다.</li>
       </ul>
@@ -202,18 +241,22 @@ dialog input,dialog select{width:100%; border:1px solid var(--line); border-radi
   <!-- ===== 설계가이드 ===== -->
   <section id="tab-design" class="hidden guide">
     <div class="card">
-      <h2>📐 설계가이드 — 이 시스템은 어떻게 만들어졌나 (v2.0)</h2>
+      <h2>📐 설계가이드 — 이 시스템은 어떻게 만들어졌나 (최종 v10.0)</h2>
 
       <h3>① 큰 그림 (3층 집)</h3>
       <div class="box">
-        <b>노션(원본 창고)</b> → <b>GAS(매일 23시/월말 19시·20시에 창고를 훑는 관리인)</b> → <b>구글시트(복사 장부 9권 + 대장 2권)</b> → <b>이 웹앱(장부를 보고 인쇄하는 창구)</b>
+        <b>노션(원본 창고)</b> → <b>GAS(매시간 완결을 살피는 관리인)</b> → <b>구글시트(복사 장부 9권 + 대장 2권)</b> → <b>이 웹앱(장부를 보고 인쇄하는 창구)</b>
       </div>
 
-      <h3>② v2.0에서 고친 3가지</h3>
+      <h3>② 최종 v10.0에서 바꾼 것</h3>
       <ul>
-        <li><b>카드 눌러도 안 열리던 문제</b> — v1.0은 존재하지도 않는 "data" 네비 버튼을 찾아 눌렀기 때문에 화면이 바뀌지 않았어요. v2.0은 버튼을 거치지 않고 <b>화면 섹션을 직접 전환</b>합니다.</li>
-        <li><b>7·8번(입고) 시트가 비어 있던 문제</b> — 세 가지 원인을 동시에 고쳤습니다: ⑴ 칸 하나씩 하나씩 쓰던 것을 <b>행 묶음 쓰기</b>로 바꿔 속도를 수백 배로 높임(6분 제한 초과 해결) ⑵ 앞 시트에서 오류가 나도 <b>뒤 시트는 반드시 실행</b>(시트별 try/catch) ⑶ 입고/출고 판별을 <b>제목 글자 우선</b>으로 바꿔 수식 오류에 영향받지 않게 함.</li>
-        <li><b>레이아웃</b> — 구글시트 헤더 <b>가운데 정렬</b> + <b>열 폭 자동 최적화</b>(내용에 맞는 최소 폭) 적용.</li>
+        <li><b>완결 즉시 확정</b> — 말일 19시를 기다리지 않고, 납품일자 기준 그 달의 모든 페이지에 납품일자·입금일자가 채워지는 순간 4·5·6·9번을 확정합니다.</li>
+        <li><b>판정 기준을 납품일자로 통일</b> — 4·5번은 "이번 달에 입금된 건"이 아니라 "이번 달에 납품된 건 중 입금일자가 있는 건"입니다.</li>
+        <li><b>보정(재확정)</b> — 확정 뒤 같은 달에 페이지가 더 생기면 그 달 목록만 다시 채웁니다. 다른 달에 확정된 페이지는 계속 제외(이중 출력 방지 유지).</li>
+        <li><b>이미 출력된 건은 숨김</b> — 1,2,3,7,8번에서 월간 확정된 페이지는 기본 숨김. 필요할 때만 "완결 건 보기"로 켭니다.</li>
+        <li><b>진단 목록</b> — 노션 전체를 연도 총합 / 월별로 나눠 버튼으로 보여주고, 누르면 1번·7번과 같은 열로 목록이 열립니다.</li>
+        <li><b>지난 연도 월별 접기</b> — 연도가 바뀌면 지난 연도의 월별 버튼은 기본 접힙니다(눌러서 펼치기). 현재 연도만 늘 펼쳐져 있습니다.</li>
+        <li><b>확정월 저장소를 시트로</b> — 완결 확정된 달의 기록을 스크립트 속성(9KB 제한) 대신 <b>00_확정월상태</b> 시트에 저장합니다. 기존 속성값은 첫 실행 때 자동으로 시트로 옮겨집니다.</li>
       </ul>
 
       <h3>③ 왜 노션을 안 고치나?</h3>
@@ -221,30 +264,29 @@ dialog input,dialog select{width:100%; border:1px solid var(--line); border-radi
 
       <h3>④ "잠금"의 원리 (스냅사진 방식)</h3>
       <p>확정 트리거가 도는 순간, 각 행의 값을 <b>00_확정대장</b>에 문자열로 통째로 저장합니다(스냅사진).
-      이후 매일 연동 로봇은 ①대장에 없는 행 → 자유 갱신 ②대장에 있는 행 → <b>당시 비어있던 칸만</b> 새 값으로 채움(최초 입력), <b>값이 있던 칸은 절대 안 건드림</b>.
-      이게 "노션이 A→B로 바꿔도 예전 값 A가 유지된다"는 요청의 정확한 구현입니다.</p>
+      이후 매일 연동 로봇은 ①대장에 없는 행 → 자유 갱신 ②대장에 있는 행 → <b>당시 비어있던 칸만</b> 새 값으로 채움(최초 입력), <b>값이 있던 칸은 절대 안 건드림</b>.</p>
 
       <h3>⑤ 이중 출력 방지의 원리</h3>
-      <p>월말 19시에 월간 시트에 올라간 페이지는 대장에 "확정 도장(페이지ID)"이 찍힙니다.
-      다음 달 19시에 후보를 뽑을 때 도장 찍힌 페이지는 아예 후보에서 제외 → 같은 내역이 두 달에 걸쳐 두 번 인쇄되는 일이 없습니다.</p>
+      <p>월간 시트에 올라간 페이지는 대장에 "확정 도장(페이지ID + 확정월)"이 찍힙니다.
+      후보를 뽑을 때 <b>다른 달</b>에 도장 찍힌 페이지는 제외 → 같은 내역이 두 달에 걸쳐 두 번 인쇄되지 않습니다.
+      <b>같은 달</b>로 도장 찍힌 페이지는 그 달 목록에 계속 남습니다(보정 가능).</p>
 
-      <h3>⑥ 입금+납품 규칙</h3>
-      <p>4·5번 시트 후보 = <b>출고 AND 이번 달에 입금일자 있음 AND 납품일자 존재</b>.
-      입금만 있고 납품일자가 비었으면 이번 달에 안 나오고, 다음 달에 납품일자가 채워지는 순간 그 달 19시 리스트에 처음 등장합니다(이때도 대장 도장으로 중복 방지).</p>
+      <h3>⑥ 완결 판정식</h3>
+      <p>월 완결도 = (그 달 납품일자를 가진 페이지 중 완결 페이지 수) ÷ (그 달 전체 페이지 수).
+      출고 페이지는 <b>입금일자</b>가 있으면 완결. 입고 페이지는 노션에 입금일자가 실제로 쓰이고 있을 때만 입금일자를 요구합니다(쓰이지 않으면 납품일자만으로 완결).
+      완결도가 100%가 되는 순간이 확정 시점입니다.</p>
 
-      <h3>⑦ 6번 시트의 특별 규칙</h3>
-      <p>말일 19시 기준 <b>집계월 = 해당월 직전월</b>인 출고 건만 모읍니다. (예: 12/31 19시 → 집계월 2026-11)</p>
-
-      <h3>⑧ 수정이력의 두 통로</h3>
+      <h3>⑦ 수정이력의 두 통로</h3>
       <ul>
         <li><b>웹앱에서 고침</b> → GAS가 기록(이전값·변경값·확정예외 여부까지)</li>
         <li><b>구글시트에서 직접 고침</b> → 시트의 onEdit이 자동 감지해 같은 대장에 기록</li>
       </ul>
 
-      <h3>⑨ 트리거 3개 (설치 시 자동 생성)</h3>
+      <h3>⑧ 트리거 4개 (설치 시 자동 생성)</h3>
       <ul>
-        <li>dailySync23 — 매일 23시</li>
-        <li>monthlyTick19 — 매일 19시에 깨어나 <b>말일 판정</b> 후에만 월간 확정 수행</li>
+        <li>finalizeWatch — 매시간 (완결 판정 → 즉시 확정)</li>
+        <li>dailySync23 — 매일 23시 (노션 → 1,2,3,7,8)</li>
+        <li>monthlyTick19 — 매일 19시에 깨어나 <b>말일 판정</b> 후에만 확정(안전망)</li>
         <li>monthlyTick20 — 매일 20시에 깨어나 <b>말일 판정</b> 후에만 일간 시트 잠금</li>
       </ul>
       <p>GAS는 "매월 말일" 트리거가 없어서, 매일 도는 트리거가 "내일이 1일인가?"를 확인하는 방식으로 정확히 말일에만 일합니다.</p>
@@ -275,12 +317,16 @@ dialog input,dialog select{width:100%; border:1px solid var(--line); border-radi
  * Code.gs [배포 > 웹앱] 주소를 아래 GAS_URL 에 붙여넣으세요.
  * 예: const GAS_URL = 'https://script.google.com/macros/s/AKfy..../exec';
  * ================================================================ */
-const GAS_URL = 'https://script.google.com/macros/s/AKfycbyruJvcPFRGZ7Eqq2uKrWLaAelQrT3FsQaH-vcW-H-9Z5p7uYcWCu6KJFGc6qEfHhHF/exec';
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbz4VJ1D3WdxYKYn-7ISuLBrtEqw2U0XyiQOwVu_tWcMl7l1mceN8niyLvQYA8-_MKUX/exec';
 
-let meta = [], curNo = 0, curData = null, curFilters = {};
+const SYS_TITLE = '푸로찜총판 수동장부 양식 시스템 [최종] v10.0';
+
+let meta = [], curNo = 0, curData = null, curView = null;
+let textFilters = {}, facetSel = {}, nullSel = {}, showDone = false;
+let curSource = { type: 'sheet' };   // 'sheet' | 'range' | 'archive'
 let editCtx = null;
 
-/* ---------- 화면 전환 (v2.0 핵심 수정: 존재하는 섹션을 직접 전환) ---------- */
+/* ---------- 화면 전환 ---------- */
 const TABS = ['sheets','data','history','manual','design'];
 function showTab(name) {
   TABS.forEach(t => {
@@ -314,14 +360,49 @@ async function call(action, params = {}) {
 function toast(msg) {
   const t = document.getElementById('toast');
   t.textContent = msg; t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 2200);
+  setTimeout(() => t.classList.remove('show'), 2600);
 }
 function esc(v) { return String(v === null || v === undefined ? '' : v).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+/* ===== v10.0 표기 정리 ===== */
+/** 날짜가 길게(2026-12-20T15:00:00.000Z) 오면 → 26-12-20 */
+function shortDate(v) {
+  if (v === null || v === undefined) return '';
+  if (typeof v === 'string') {
+    const m = v.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (m && v.length > 10) return m[1].slice(2) + '-' + m[2] + '-' + m[3];
+    if (m && v.indexOf('T') >= 0) return m[1].slice(2) + '-' + m[2] + '-' + m[3];
+    if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return v.slice(2);
+    return v;
+  }
+  return v;
+}
+const DATE_COLS = ['주문일자','납품일자','입금일자'];
+function isDateCol(h) { return DATE_COLS.indexOf(h) >= 0 || /일자$/.test(h); }
+
+/** Slack전송완료 값 정리: 전송완료 / Yes → O */
+function slackVal(v) {
+  const s = String(v === null || v === undefined ? '' : v).trim();
+  if (!s) return '';
+  const l = s.toLowerCase();
+  if (s === '전송완료' || l === 'yes' || l === 'y' || l === 'ok' || l === 'true' || s === 'o' || s === 'O') return 'O';
+  return s;
+}
+function cellOut(v, header) {
+  if (header === 'Slack전송완료') return slackVal(v);
+  if (isDateCol(header)) return shortDate(v);
+  return fmt(v);
+}
 function fmt(v) {
   if (v === null || v === undefined || v === '') return '';
   if (typeof v === 'number' && !Number.isInteger(v)) return v.toLocaleString('ko-KR', {maximumFractionDigits:1});
   if (typeof v === 'number') return v.toLocaleString('ko-KR');
   return v;
+}
+function num(v) {
+  if (v === null || v === undefined || v === '') return null;
+  const n = Number(String(v).replace(/,/g, ''));
+  return isNaN(n) ? null : n;
 }
 
 /* ---------- 시트 목록 + 진단 ---------- */
@@ -332,15 +413,19 @@ async function loadMeta() {
     meta = Array.isArray(d) ? d : [];
     const info = meta.find(m => m.kind === 'info');
     if (info) {
-      document.getElementById('syncStatus').textContent =
-        '마지막 연동(23시): ' + info.lastSync23 + ' (' + (info.lastSyncCounts || '') + ') · 마지막 확정(19시): ' + info.lastFinal19 + ' · 마지막 잠금(20시): ' + info.lastConfirm20;
+      document.getElementById('syncStatus').innerHTML =
+        SYS_TITLE + ' · 연동(23시): ' + (info.lastSync23 || '-') + ' (' + (info.lastSyncCounts || '') + ')' +
+        ' · 완결확인: ' + (info.lastWatch || '-') +
+        '<br>확정된 달: ' + ((info.finalMonths && info.finalMonths.length) ? info.finalMonths.join(', ') : '아직 없음');
     }
     g.innerHTML = meta.filter(m => m.kind !== 'info').map(m => {
       const cls = m.kind === 'monthly' ? 'm' : '';
+      const mo = (m.kind === 'monthly' && m.finalMonth) ? `<div style="margin-top:6px"><span class="badge lock">최종 확정월 ${esc(m.finalMonth)}</span></div>` : '';
       return `<div class="sheet-card" onclick="openSheet(${m.no})">
         <span class="no ${cls}">${m.no}번 · ${m.kind === 'monthly' ? '월간확정' : '매일연동'}</span>
         <h3>${esc(m.name)}</h3>
         <p>${m.rows}행 · 잠금 ${m.locked}행 · 열 ${m.cols.length}개</p>
+        ${mo}
       </div>`;
     }).join('');
   } catch (e) {
@@ -349,8 +434,12 @@ async function loadMeta() {
   }
   loadDiagnostics();
 }
+
+function eff(p) { return Math.round(p.done / Math.max(p.total, 1) * 100); }
+
 async function loadDiagnostics() {
   const box = document.getElementById('diagBox');
+  const lists = document.getElementById('diagLists');
   try {
     const d = await call('diagnostics');
     const chips = [];
@@ -360,91 +449,335 @@ async function loadDiagnostics() {
       chips.push(`<div class="dchip">입고 ${d.notion.inn}건 → 7·8번</div>`);
       if (d.notion.inn === 0) chips.push(`<div class="dchip warn">입고 0건: 노션 제목(입출고)에 "입고" 글자 확인!</div>`);
       if (d.notion.out === 0) chips.push(`<div class="dchip warn">출고 0건: 노션 제목(입출고)에 "출고" 글자 확인!</div>`);
+      if (d.live) chips.push(`<div class="dchip">입고 입금일자 사용: ${d.live.inRequirePay ? '예' : '아니오'}</div>`);
     } else if (d.notionError) {
       chips.push(`<div class="dchip warn">노션 조회 실패: ${esc(d.notionError)}</div>`);
     } else {
       chips.push(`<div class="dchip warn">NOTION_TOKEN 미등록</div>`);
     }
-    d.sheets.forEach(s => chips.push(`<div class="dchip">${s.no}번: ${s.rows}행</div>`));
+    chips.push(`<div class="dchip">완결 자동확인(매시간): ${esc(d.lastWatch)}</div>`);
+    if (d.lastWatchLog) chips.push(`<div class="dchip">${esc(d.lastWatchLog).slice(0, 160)}</div>`);
     box.innerHTML = chips.join('');
+
+    /* v10.0: 9개 행수 버튼 삭제 → 연도 총합 / 월별 버튼으로 교체 */
+    if (!d.months || !d.months.length) {
+      lists.innerHTML = '<div class="statusbar">월별 집계를 만들 납품일자 데이터가 없습니다.</div>';
+      return;
+    }
+    const curY = d.curYear || Number(String(new Date().getFullYear()));
+    const years = d.years || [];
+    let html = '';
+
+    html += '<div class="dgrp"><h4>① 연도 총합 (전년도 데이터 = 1년 총합)</h4><div class="dlist">';
+    years.forEach(y => {
+      html += `<button class="dbtn" onclick="openRange('출고',${y.y},0)">출고 ${y.y}년 총합<small>${y.out}건 (완결 ${y.done}/${y.total})</small></button>`;
+    });
+    years.forEach(y => {
+      html += `<button class="dbtn" onclick="openRange('입고',${y.y},0)">입고 ${y.y}년 총합<small>${y.inn}건</small></button>`;
+    });
+    html += '</div></div>';
+
+    /* v10.0 보완: 월별 버튼을 연도별로 묶는다.
+       현재 연도만 기본 펼침, 지난 연도는 접어서 보여주고(눌러서 펼치기) 필요할 때 펼쳐 본다. */
+    const byYear = {};
+    d.months.forEach(x => {
+      const y = String(x.m).slice(0, 4);
+      (byYear[y] = byYear[y] || []).push(x);
+    });
+    const yearKeys = Object.keys(byYear).sort();
+    const monthBtns = x => {
+      const cls = x.fin ? ' fin' : (x.ready ? ' ready' : '');
+      const tag = x.fin ? `확정 ${x.finalBy || ''}` : (x.ready ? '완결 → 확정됨' : '진행중');
+      return `<button class="dbtn${cls}" onclick="openRange('출고',${Number(x.m.slice(0,4))},${Number(x.m.slice(5,7))})">
+        출고 ${x.m}<small>${x.out}건 (완결 ${x.outDone}/${x.out}) · ${eff({done:x.outDone,total:x.out})}% · ${tag}</small></button>` +
+        `<button class="dbtn${cls}" onclick="openRange('입고',${Number(x.m.slice(0,4))},${Number(x.m.slice(5,7))})">
+        입고 ${x.m}<small>${x.inn}건 (완결 ${x.innDone}/${x.inn}) · ${eff({done:x.innDone,total:x.inn})}%</small></button>`;
+    };
+    html += '<div class="dgrp"><h4>② 월별 현재 건수 (납품일자 기준 · 초록 = 완결 100%)</h4>';
+    yearKeys.forEach(y => {
+      if (Number(y) === curY) {
+        html += `<div style="font-size:12px;font-weight:800;color:var(--navy);margin:4px 0">${y}년 (현재 연도 · 펼쳐짐)</div><div class="dlist">`;
+        byYear[y].forEach(x => { html += monthBtns(x); });
+        html += '</div>';
+      } else {
+        html += `<details class="dyear"><summary>${y}년 월별 버튼 (지난 연도 — 눌러서 펼치기)</summary><div class="dlist">`;
+        byYear[y].forEach(x => { html += monthBtns(x); });
+        html += '</div></details>';
+      }
+    });
+    html += '</div>';
+    html += `<div class="statusbar">현재 연도 ${curY}년 월별은 펼쳐져 있고, 지난 연도(예: ${curY - 1}년)의 월별 버튼은 기본 접혀 있습니다. 접힌 제목을 누르면 펼쳐집니다. 연도 총합은 위 ① 버튼을 사용하세요.</div>`;
+    lists.innerHTML = html;
   } catch (e) {
     box.innerHTML = `<div class="dchip warn">${esc(e.message)}</div>`;
+    lists.innerHTML = '';
   }
 }
 
-/* ---------- 시트 데이터 ---------- */
+/* ---------- 시트 열기 ---------- */
 function openSheet(no) {
-  curNo = no; curFilters = {};
-  showTab('data');               /* v2.0: 네비 버튼이 아니라 섹션을 직접 연다 */
+  curNo = no; curSource = { type: 'sheet' };
+  textFilters = {}; facetSel = {}; nullSel = {}; showDone = false;
+  showTab('data');
   buildFilterBar();
   loadData(no);
 }
-function buildFilterBar() {
-  const m = meta.find(x => x.no === curNo); if (!m) return;
-  document.getElementById('dataTitle').textContent = m.no + '번 · ' + m.name;
-  const bar = document.getElementById('filterBar');
-  bar.innerHTML = m.filterFields.map(f =>
-    `<input placeholder="${esc(f)} 검색" id="f_${esc(f)}" onkeydown="if(event.key==='Enter')applyFilters()">`
-  ).join('') + `<button class="btn ghost" onclick="applyFilters()">🔍 검색</button>
-  <button class="btn ghost" onclick="clearFilters()">지우기</button>`;
-}
-function applyFilters() {
-  const m = meta.find(x => x.no === curNo); if (!m) return;
-  curFilters = {};
-  m.filterFields.forEach(f => {
-    const el = document.getElementById('f_' + f);
-    if (el && el.value.trim()) curFilters[f] = el.value.trim();
-  });
+function openRange(side, year, month) {
+  curNo = (side === '입고') ? 7 : 1;
+  curSource = { type: 'range', side, year, month };
+  textFilters = {}; facetSel = {}; nullSel = {}; showDone = true;
+  showTab('data');
+  buildFilterBar();
   loadData(curNo);
 }
-function clearFilters() { buildFilterBar(); curFilters = {}; loadData(curNo); }
+function openArchive(no, month) {
+  curNo = no;
+  curSource = { type: 'archive', month };
+  textFilters = {}; facetSel = {}; nullSel = {}; showDone = true;
+  showTab('data');
+  buildFilterBar();
+  loadData(no);
+}
+
+function curMeta() { return meta.find(x => x.no === curNo); }
+
+function buildFilterBar() {
+  const m = curMeta();
+  const titleEl = document.getElementById('dataTitle');
+  if (curSource.type === 'range') {
+    titleEl.textContent = (curSource.side) + ' · ' + curSource.year + '년' + (curSource.month ? ' ' + String(curSource.month).padStart(2,'0') + '월' : ' 전체') + ' (노션 실시간)';
+  } else if (curSource.type === 'archive') {
+    titleEl.textContent = curNo + '번 · ' + (m ? m.name : '') + ' (보관 ' + curSource.month + ')';
+  } else {
+    titleEl.textContent = m ? (m.no + '번 · ' + m.name) : '시트';
+  }
+  const fields = (m && curSource.type === 'sheet') ? (m.filterFields || []) : [];
+  const bar = document.getElementById('filterBar');
+  let html = fields.map(f =>
+    `<input placeholder="${esc(f)} 검색" id="f_${esc(f)}" onkeydown="if(event.key==='Enter')applyFilters()">`
+  ).join('');
+  if (curSource.type === 'sheet' && m && m.kind === 'daily') {
+    html += `<label style="font-size:12px;color:var(--sub)"><input type="checkbox" id="chkDone" ${showDone ? 'checked' : ''} onchange="toggleShowDone()"> 완결(출력완료) 건도 보기</label>`;
+  }
+  html += `<button class="btn ghost" onclick="applyFilters()">🔍 검색</button>
+  <button class="btn ghost" onclick="clearFilters()">지우기</button>`;
+  if (curSource.type === 'sheet' && m && m.archives && m.archives.length) {
+    html += `<select id="archSel" onchange="if(this.value)openArchive(${curNo}, this.value)"><option value="">보관본 보기…</option>` +
+      m.archives.map(a => `<option value="${esc(a)}">보관 ${esc(a)}</option>`).join('') + `</select>`;
+  }
+  bar.innerHTML = html;
+
+  const eb = document.getElementById('extraBtns');
+  if (curSource.type === 'sheet' && m) {
+    const info = meta.find(x => x.kind === 'info');
+    eb.innerHTML = info && info.ssUrl
+      ? `<a class="btn gray" style="text-decoration:none" href="${esc(info.ssUrl)}" target="_blank" rel="noopener">📄 구글시트 열기</a>`
+      : '';
+  } else {
+    eb.innerHTML = '';
+  }
+}
+function toggleShowDone() {
+  showDone = document.getElementById('chkDone').checked;
+  renderView();
+}
+function applyFilters() {
+  const m = curMeta();
+  textFilters = {};
+  const fields = (m && curSource.type === 'sheet') ? (m.filterFields || []) : [];
+  fields.forEach(f => {
+    const el = document.getElementById('f_' + f);
+    if (el && el.value.trim()) textFilters[f] = el.value.trim();
+  });
+  renderView();
+}
+function clearFilters() {
+  textFilters = {}; facetSel = {}; nullSel = {};
+  buildFilterBar();
+  renderView();
+}
 
 async function loadData(no, keepScroll) {
   const w = document.getElementById('tableWrap');
+  curNo = no;
   try {
-    const d = await call('data', { sheetNo: no, filters: curFilters });
+    let d;
+    if (curSource.type === 'range') {
+      d = await call('rangeList', { side: curSource.side, year: curSource.year, month: curSource.month || 0 });
+    } else if (curSource.type === 'archive') {
+      d = await call('archiveData', { sheetNo: no, month: curSource.month });
+    } else {
+      d = await call('data', { sheetNo: no, filters: {}, hideDone: false });
+    }
     curData = d;
-    renderData();
-    const lockedN = d.locked.filter(Boolean).length;
+    buildFacets();
+    renderView();
+    const lockedN = (d.locked || []).filter(Boolean).length;
     const badge = document.getElementById('lockBadge');
-    badge.textContent = d.kind === 'monthly' ? '월간확정(스냅사진)' : '매일연동 · 잠금 ' + lockedN + '행';
-    badge.className = 'badge ' + (d.kind === 'monthly' ? 'lock' : 'open');
-    document.getElementById('dataStatus').textContent =
-      `표시 ${d.rows.length}건 · 총합은 마지막 행(총계) · 잠긴 행은 회색 (수동 수정은 칸 클릭)`;
+    if (d.kind === 'monthly') { badge.textContent = '월간확정(스냅사진)'; badge.className = 'badge lock'; }
+    else if (curSource.type === 'range') { badge.textContent = '진단 목록(실시간)'; badge.className = 'badge open'; }
+    else if (curSource.type === 'archive') { badge.textContent = '보관본(읽기)'; badge.className = 'badge lock'; }
+    else { badge.textContent = '매일연동 · 잠금 ' + lockedN + '행'; badge.className = 'badge open'; }
     if (keepScroll) toast('새로고침 완료');
   } catch (e) {
     w.innerHTML = `<div class="loading">⚠️ ${esc(e.message)}</div>`;
   }
 }
 
-function renderData() {
+/* ===== v10.0: 엑셀처럼 간단한 필터 (값 필터 + 있음/없음 필터) ===== */
+const EXIST_HINT = /(택배비|제2배송지|비고|명세표관리번호|박스히어로완료|Slack전송완료|발주관리번호|주소|이메일|입금일자|집계월)/;
+
+function colIndex(h) { return curData ? curData.headers.indexOf(h) : -1; }
+
+function buildFacets() {
+  facetSel = {}; nullSel = {};
+  const el = document.getElementById('facetBar');
+  const d = curData;
+  if (!d || !d.rows) { el.innerHTML = ''; return; }
+  const html = [];
+  d.headers.forEach((h, ci) => {
+    if (ci === 0) return;
+    const vals = {};
+    let emptyN = 0;
+    d.rows.forEach(r => {
+      const v = String(r[ci] === null || r[ci] === undefined ? '' : r[ci]);
+      if (v === '') { emptyN++; return; }
+      const key = isDateCol(h) ? shortDate(v) : (h === 'Slack전송완료' ? slackVal(v) : v);
+      vals[key] = (vals[key] || 0) + 1;
+    });
+    const keys = Object.keys(vals).sort((a, b) => vals[b] - vals[a]);
+    const many = keys.length;
+    if (many >= 1 && many <= 8) {
+      /* 값이 몇 개 안 되는 속성 → 값 칩 필터 */
+      let chips = keys.slice(0, 10).map(k =>
+        `<button class="fchip" data-kind="val" data-col="${esc(h)}" data-val="${esc(k)}">${esc(k)}<span class="cnt">${vals[k]}</span></button>`
+      ).join('');
+      html.push(`<div class="frow"><span class="flab">${esc(h)}</span>${chips}</div>`);
+    } else if (EXIST_HINT.test(h) || (many > 8 && emptyN > 0)) {
+      /* 값이 있거나 없거나 → 있음 / 없음 필터 */
+      html.push(`<div class="frow"><span class="flab">${esc(h)}</span>
+        <button class="fchip" data-kind="has" data-col="${esc(h)}">있음<span class="cnt">${d.rows.length - emptyN}</span></button>
+        <button class="fchip" data-kind="empty" data-col="${esc(h)}">없음<span class="cnt">${emptyN}</span></button>
+      </div>`);
+    }
+  });
+  el.innerHTML = html.length
+    ? `<div class="fpanel"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:12.5px">🔎 간단 필터</b><button class="btn ghost" id="facetClear" style="padding:4px 10px;font-size:12px">필터 지우기</button></div>${html.join('')}</div>`
+    : '';
+  el.querySelectorAll('.fchip').forEach(b => {
+    b.onclick = () => {
+      if (b.dataset.kind === 'val') toggleFacet(b.dataset.col, b.dataset.val, b);
+      else toggleNull(b.dataset.col, b.dataset.kind, b);
+    };
+  });
+  const fc = document.getElementById('facetClear');
+  if (fc) fc.onclick = clearFilters;
+}
+
+function toggleFacet(col, val, btn) {
+  const arr = facetSel[col] || [];
+  const i = arr.indexOf(val);
+  if (i >= 0) arr.splice(i, 1); else arr.push(val);
+  facetSel[col] = arr;
+  btn.classList.toggle('on');
+  renderView();
+}
+function toggleNull(col, mode, btn) {
+  if (nullSel[col] === mode) delete nullSel[col]; else nullSel[col] = mode;
+  document.querySelectorAll('.fchip[data-col]').forEach(b => {
+    if (b.dataset.col !== col) return;
+    if (b.dataset.kind === 'has' || b.dataset.kind === 'empty') b.classList.remove('on');
+  });
+  if (nullSel[col]) btn.classList.add('on');
+  renderView();
+}
+
+function passFilters(row, ri) {
+  /* text */
+  for (const f in textFilters) {
+    const ci = colIndex(f);
+    if (ci >= 0) {
+      const shown = String(cellOut(row[ci], curData.headers[ci]));
+      if (shown.toLowerCase().indexOf(textFilters[f].toLowerCase()) < 0) return false;
+    }
+  }
+  /* facet (values) */
+  for (const col in facetSel) {
+    if (!facetSel[col].length) continue;
+    const ci = colIndex(col);
+    if (ci < 0) continue;
+    const shown = isDateCol(col) ? shortDate(row[ci]) : (col === 'Slack전송완료' ? slackVal(row[ci]) : String(row[ci] === null || row[ci] === undefined ? '' : row[ci]));
+    if (facetSel[col].indexOf(shown) < 0) return false;
+  }
+  /* facet (exists) */
+  for (const col in nullSel) {
+    const ci = colIndex(col);
+    if (ci < 0) continue;
+    const v = String(row[ci] === null || row[ci] === undefined ? '' : row[ci]);
+    if (nullSel[col] === 'has' && v === '') return false;
+    if (nullSel[col] === 'empty' && v !== '') return false;
+  }
+  return true;
+}
+
+/** 화면에 그릴 행 목록 (원본 인덱스 유지) */
+function visibleRows() {
+  const d = curData; if (!d) return [];
+  const out = [];
+  for (let i = 0; i < d.rows.length; i++) {
+    if (!passFilters(d.rows[i], i)) continue;
+    if (!showDone && curSource.type === 'sheet' && d.kind === 'daily' && d.done && d.done[i]) continue;
+    out.push(i);
+  }
+  return out;
+}
+
+function renderView() {
   const d = curData; if (!d) return;
   const w = document.getElementById('tableWrap');
+  const idxs = visibleRows();
+  if (!idxs.length) {
+    w.innerHTML = '<div class="loading">조건에 맞는 행이 없습니다. 필터를 지워보세요.</div>';
+    document.getElementById('dataStatus').textContent = '표시 0건';
+    return;
+  }
   let html = '<table><thead><tr>' + d.headers.map(h => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>';
-  d.rows.forEach((row, ri) => {
-    const lockedRow = d.locked[ri];
+  idxs.forEach(i => {
+    const row = d.rows[i];
+    const lockedRow = d.locked && d.locked[i];
+    const isDiag = (curSource.type === 'range') || (curSource.type === 'archive');
     html += '<tr class="' + (lockedRow ? 'locked' : '') + '">';
     row.forEach((v, ci) => {
       const isNo = ci === 0;
-      const cl = d.cellLocked[ri][ci];
-      html += `<td class="cell ${cl ? 'lockedcell' : ''}" ${isNo ? 'style="cursor:default;font-weight:700"' :
-        `onclick="openEdit(${ri},${ci})" title="${cl ? '확정 칸(수동예외 가능)' : '클릭하여 수정'}"`}>${esc(fmt(v))}</td>`;
+      const cl = d.cellLocked && d.cellLocked[i] && d.cellLocked[i][ci];
+      const shown = cellOut(v, d.headers[ci]);
+      if (isNo || isDiag) {
+        html += `<td style="cursor:default;${isNo ? 'font-weight:700' : ''}">${esc(shown)}</td>`;
+      } else {
+        html += `<td class="cell ${cl ? 'lockedcell' : ''}" onclick="openEdit(${i},${ci})" title="${cl ? '확정 칸(수동예외 가능)' : '클릭하여 수정'}">${esc(shown)}</td>`;
+      }
     });
     html += '</tr>';
   });
-  html += '<tr class="tot">' + d.totals.map(t => '<td>' + esc(fmt(t)) + '</td>').join('') + '</tr>';
   html += '</tbody></table>';
   w.innerHTML = html;
+
+  const d2 = Object.assign({}, d, { rows: idxs.map(i => d.rows[i]) });
+  curView = { idxs: idxs, rows: idxs.map(i => d.rows[i]), headers: d.headers, totals: d.totals, types: d.types, name: d.name };
+  const shownDone = (!showDone && curSource.type === 'sheet' && d.kind === 'daily' && d.doneCount) ? ` · 완결로 숨김 ${d.doneCount}행` : '';
+  document.getElementById('dataStatus').textContent =
+    `표시 ${idxs.length}건 / 전체 ${d.rows.length}건${shownDone} · 잠긴 행은 회색 · 칸을 누르면 수정`;
 }
 
 /* ---------- 인쇄 ---------- */
 function printSheet() {
-  const d = curData; if (!d) return;
-  const m = meta.find(x => x.no === curNo);
-  let html = `<h2 style="font-family:sans-serif">${esc(m.no)}번 · ${esc(m.name)}</h2>`;
-  html += '<table style="border-collapse:collapse"><thead><tr>' + d.headers.map(h => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>';
-  d.rows.forEach(row => { html += '<tr>' + row.map(v => '<td>' + esc(fmt(v)) + '</td>').join('') + '</tr>'; });
-  html += '<tr style="font-weight:800">' + d.totals.map(t => '<td>' + esc(fmt(t)) + '</td>').join('') + '</tr></tbody></table>';
+  if (!curView) return;
+  const title = document.getElementById('dataTitle').textContent;
+  let html = `<h2 style="font-family:sans-serif;margin:0 0 8px">${esc(SYS_TITLE)}</h2>`;
+  html += `<div style="font-family:sans-serif;font-size:13px;margin-bottom:8px">${esc(title)} · 출력 ${esc(new Date().toLocaleString('ko-KR'))} · ${curView.rows.length}건</div>`;
+  html += '<table style="border-collapse:collapse"><thead><tr>' + curView.headers.map(h => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>';
+  curView.rows.forEach(row => { html += '<tr>' + row.map((v, ci) => '<td>' + esc(cellOut(v, curView.headers[ci])) + '</td>').join('') + '</tr>'; });
+  html += '<tr style="font-weight:800">' + (curView.totals || []).map(t => '<td>' + esc(fmt(t)) + '</td>').join('') + '</tr></tbody></table>';
   document.getElementById('printArea').innerHTML = html;
   window.print();
 }
@@ -452,9 +785,10 @@ function printSheet() {
 /* ---------- 수정 다이얼로그 ---------- */
 function openEdit(ri, ci) {
   const d = curData; if (!d) return;
+  if (curSource.type === 'range' || curSource.type === 'archive') { toast('이 목록은 읽기 전용입니다.'); return; }
   const col = d.headers[ci];
-  const cellLocked = d.cellLocked[ri][ci];
-  editCtx = { ri, ci, col, locked: cellLocked, needConfirm: false };
+  const cellLocked = d.cellLocked[ri] && d.cellLocked[ri][ci];
+  editCtx = { ri, ci, col, locked: cellLocked, pageId: d.pageIds ? d.pageIds[ri] : '' };
   document.getElementById('dlgTitle').textContent = d.name + ' · ' + col + ' (행 ' + (ri + 1) + ')';
   document.getElementById('dlgOld').value = d.rows[ri][ci];
   document.getElementById('dlgNew').value = d.rows[ri][ci];
@@ -469,24 +803,15 @@ function openEdit(ri, ci) {
 }
 async function confirmEdit() {
   if (!editCtx) return;
-  const { ri, ci, col, locked } = editCtx;
+  const { ri, ci, col, locked, pageId } = editCtx;
   const nv = document.getElementById('dlgNew').value;
   try {
-    const r = await call('edit', { sheetNo: curNo, rowNo: ri, colHeader: col, newValue: nv, confirm: true });
+    await call('edit', { sheetNo: curNo, rowNo: ri, colHeader: col, newValue: nv, confirm: true, pageId: pageId });
     document.getElementById('editDlg').close();
     toast('저장 완료 — 수정이력에 기록됨' + (locked ? ' (확정값 수동예외)' : ''));
     loadData(curNo, true);
   } catch (e) {
-    if (e.message && e.message.indexOf('잠긴') >= 0) {
-      try {
-        await call('edit', { sheetNo: curNo, rowNo: ri, colHeader: col, newValue: nv, confirm: true });
-        document.getElementById('editDlg').close();
-        toast('수동 예외 변경 완료 — 이력 기록됨');
-        loadData(curNo, true);
-      } catch (e2) { toast('저장 실패: ' + e2.message); }
-    } else {
-      toast('저장 실패: ' + e.message);
-    }
+    toast('저장 실패: ' + e.message);
   }
 }
 
@@ -516,8 +841,8 @@ async function loadHistory() {
 }
 
 /* ---------- 시작 ---------- */
+document.title = SYS_TITLE;
 loadMeta();
 </script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"4edd5f8ec12a48cfa682ab8261b80a79","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
