@@ -7,8 +7,8 @@
 <link rel="icon" type="image/png" href="KJS.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="푸로찜총판 수동장부 양식 시스템 [최종] v10.0">
-<title>푸로찜총판 수동장부 양식 시스템 [최종] v10.0</title>
+<meta name="apple-mobile-web-app-title" content="푸로찜총판 수동장부 [최종]">
+<title>푸로찜총판 수동장부 [최종]</title>
 <style>
 :root{
   --navy:#14203a; --navy2:#1f3358; --ink:#16202e; --sub:#6b7a90;
@@ -109,7 +109,7 @@ dialog input,dialog select{width:100%; border:1px solid var(--line); border-radi
 <body>
 
 <header>
-  <h1>📋 푸로찜총판 수동장부 양식 시스템 [최종] v10.0</h1>
+  <h1>📋 푸로찜총판 수동장부 [최종]</h1>
   <div class="st" id="syncStatus">연결 확인 중…</div>
 </header>
 
@@ -214,7 +214,7 @@ dialog input,dialog select{width:100%; border:1px solid var(--line); border-radi
 
       <h3>6. 인쇄하기</h3>
       <p>시트를 연 뒤 <b>🖨 이 시트 인쇄 (A4)</b> 버튼 → 인쇄 화면에서 "용지: A4, 가로/세로 선택" 하면 표 전체가 예쁘게 나옵니다.
-      <b>[2026-12-26 개선]</b> 인쇄에는 아래 "푸로찜총판 수동장부 양식 시스템 [최종] v10.0" 제목과 표 <b>딱 한 벀만</b> 나옵니다(화면의 목록·필터는 인쇄에서 자동 제외 — 같은 내용이 2번 인쇄되던 문제를 고쳤어요).
+      <b>[2026-12-26 개선]</b> 인쇄에는 아래 "푸로찜총판 수동장부 [최종]" 제목과 표 <b>딱 한 벀만</b> 나옵니다(화면의 목록·필터는 인쇄에서 자동 제외 — 같은 내용이 2번 인쇄되던 문제를 고쳤어요).
       지난달 보관본을 인쇄하려면 시트 화면 오른쪽 위 <b>보관본 선택</b>에서 달을 고르세요.</p>
 
       <h3>7. 필터 사용법 (v10.0 신규)</h3>
@@ -322,7 +322,7 @@ dialog input,dialog select{width:100%; border:1px solid var(--line); border-radi
  * ================================================================ */
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbzri_6A4i3ofGe7v8e4Hsiw343S3NQC1wgkWWsTQe9uKE4xD8mQDjqmZk0zSx8wQvtB/exec';
 
-const SYS_TITLE = '푸로찜총판 수동장부 양식 시스템 [최종] v10.0';
+const SYS_TITLE = '푸로찜총판 수동장부 [최종]';
 
 let meta = [], curNo = 0, curData = null, curView = null;
 let textFilters = {}, facetSel = {}, nullSel = {}, showDone = false;
