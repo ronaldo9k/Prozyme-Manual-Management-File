@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="수동장부">
-<title>푸로찜총판 수동장부 양식 시스템 v1.0</title>
+<title>푸로찜총판 수동장부 양식 시스템 v2.0</title>
 <style>
 :root{
   --navy:#14203a; --navy2:#1f3358; --ink:#16202e; --sub:#6b7a90;
@@ -28,6 +28,7 @@ main{max-width:1100px; margin:0 auto; padding:12px}
 .sheet-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:10px}
 .sheet-card{border:1px solid var(--line); border-radius:12px; padding:13px; cursor:pointer; background:#fff; transition:.15s}
 .sheet-card:active{transform:scale(.98)}
+.sheet-card:hover{border-color:var(--blue); box-shadow:0 2px 8px rgba(37,99,235,.15)}
 .sheet-card .no{display:inline-block; font-size:11px; font-weight:800; color:#fff; background:var(--blue); border-radius:6px; padding:2px 7px}
 .sheet-card .no.m{background:var(--green)}
 .sheet-card .no.info{background:var(--amber)}
@@ -42,7 +43,7 @@ main{max-width:1100px; margin:0 auto; padding:12px}
 .btn.gray{background:#64748b} .btn.green{background:var(--green)} .btn.red{background:var(--red)} .btn.ghost{background:#e2e8f0; color:var(--ink)}
 .tblwrap{overflow-x:auto; border:1px solid var(--line); border-radius:10px}
 table{border-collapse:collapse; width:100%; font-size:12.5px; min-width:640px}
-th{background:var(--navy); color:#fff; padding:8px 7px; font-size:12px; white-space:nowrap; position:sticky; top:0}
+th{background:var(--navy); color:#fff; padding:8px 7px; font-size:12px; white-space:nowrap; position:sticky; top:0; text-align:center}
 td{border-top:1px solid var(--line); padding:7px; text-align:center; white-space:nowrap; cursor:pointer}
 tr.tot td{background:#eef2f8; font-weight:800; border-top:2px solid var(--navy)}
 tr.locked td{background:var(--lockbg); color:var(--lockfg)}
@@ -72,6 +73,9 @@ dialog input,dialog select{width:100%; border:1px solid var(--line); border-radi
 .loading{text-align:center; color:var(--sub); padding:30px}
 .toast{position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--ink); color:#fff; padding:10px 18px; border-radius:20px; font-size:13px; z-index:99; opacity:0; transition:.25s}
 .toast.show{opacity:1}
+.diag{display:flex; flex-wrap:wrap; gap:8px; margin-top:8px}
+.diag .dchip{border-radius:8px; padding:6px 10px; font-size:12px; font-weight:700; background:#eff6ff; border:1px solid #bfdbfe}
+.diag .dchip.warn{background:#fef3c7; border-color:#fcd34d}
 </style>
 </head>
 <body>
@@ -97,13 +101,18 @@ dialog input,dialog select{width:100%; border:1px solid var(--line); border-radi
         <button class="btn ghost" onclick="loadMeta()">🔄 새로고침</button>
       </div>
       <p style="color:var(--sub); font-size:12px; margin:6px 0 12px">
-        파란 배지 = 매일 23시 자동연동 시트 / 초록 배지 = 매월 말일 19시 확정(출력용) 시트
+        파란 배지 = 매일 23시 자동연동 시트 / 초록 배지 = 매월 말일 19시 확정(출력용) 시트. <b>카드를 누르면 내용이 열립니다.</b>
       </p>
       <div class="sheet-grid" id="sheetGrid"><div class="loading">불러오는 중…</div></div>
     </div>
+    <div class="card">
+      <b>🩺 노션 연동 진단</b>
+      <p style="color:var(--sub); font-size:12px; margin:6px 0 0">노션 "푸로찜 입출고 DB"에서 읽은 건수를 실시간으로 보여줍니다. 1·2·3번 시트 행수 = 출고 건수, 7·8번 시트 행수 = 입고 건수여야 합니다.</p>
+      <div class="diag" id="diagBox"><div class="loading" style="padding:10px">확인 중…</div></div>
+    </div>
   </section>
 
-  <!-- ===== 시트 데이터 ===== -->
+  <!-- ===== 시트 데이터 (v2.0: 카드를 누르면 이 섹션이 직접 열린다) ===== -->
   <section id="tab-data" class="hidden">
     <div class="card">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px">
@@ -148,13 +157,14 @@ dialog input,dialog select{width:100%; border:1px solid var(--line); border-radi
 
       <h3>1. 화면 구성</h3>
       <ul>
-        <li><b>🗂 시트 목록</b>: 9개 장부가 카드로 보여요. 카드를 누르면 내용이 열립니다.</li>
+        <li><b>🗂 시트 목록</b>: 9개 장부가 카드로 보여요. <b>카드를 누르면 그 장부 내용이 바로 열립니다.</b></li>
+        <li><b>🩺 연동 진단</b>: 노션에서 몇 건을 읽어 왔는지 숫자로 확인합니다.</li>
         <li><b>🕘 수정이력</b>: 누가 언제 무엇을 바꿨는지 "역사책"처럼 쌓입니다.</li>
       </ul>
 
       <h3>2. 시트 두 종류 (중요!)</h3>
       <ul>
-        <li><b>파란 배지(1,2,3,7,8번)</b> — <u>살아있는 장부</u>. 매일 밤 23시 로봇이 노션과 비교해서 최신값으로 갱신해요.</li>
+        <li><b>파란 배지(1,2,3,7,8번)</b> — <u>살아있는 장부</u>. 매일 밤 23시 로봇이 노션과 비교해서 최신값으로 갱신해요. 출고 건은 1·2·3번에, 입고 건은 7·8번에 똑같은 개수로 쌓입니다.</li>
         <li><b>초록 배지(4,5,6,9번)</b> — <u>월말 스냅사진 장부</u>. 매달 말일 19시에 그날 그시각 모습으로 딱 찍혀서 고정됩니다. 인쇄 보관용!</li>
       </ul>
 
@@ -174,7 +184,7 @@ dialog input,dialog select{width:100%; border:1px solid var(--line); border-radi
 
       <h3>7. 자동 흐름 한눈에</h3>
       <ul>
-        <li><b>매일 23시</b> → 1,2,3,7,8번 시트를 노션과 비교해 갱신(추가/수정). 잠긴 행은 무시.</li>
+        <li><b>매일 23시</b> → 1,2,3,7,8번 시트를 노션과 비교해 갱신(추가/수정). 잠긴 행은 무시. <b>한 시트에서 문제가 생겨도 나머지 시트는 반드시 처리</b>됩니다(v2.0 개선).</li>
         <li><b>매월 말일 19시</b> → 4,5,6,9번 시트를 새로 만들어 고정. 4·5번은 이번 달에 <b>입금일자+납품일자 둘 다 있는</b> 건만, 6번은 <b>집계월 = 지난달</b>인 건만, 9번은 이번 달 납품된 입고 건만. 이미 지난달에 확정된 건은 <b>이중 출력 금지</b>라 자동으로 빠집니다.</li>
         <li><b>매월 말일 20시</b> → 1,2,3,7,8번 시트 값도 그달 기준으로 고정(잠금).</li>
       </ul>
@@ -183,6 +193,7 @@ dialog input,dialog select{width:100%; border:1px solid var(--line); border-radi
       <ul>
         <li>"연결 안 됨" 글자가 보이면 → Code.gs를 <b>웹앱으로 배포</b>했는지, index.html 상단 <b>GAS_URL</b>에 배포 주소를 붙여넣었는지 확인하세요.</li>
         <li>시트가 비어 있으면 → Apps Script에서 <b>dailySync23</b> 을 한 번 손으로 실행해 보세요(노션 토큰 에러 메시지가 나오면 스크립트 속성 NOTION_TOKEN 확인).</li>
+        <li>진단 카드에서 <b>입고 = 0건</b>이면 → 노션 제목(입출고)에 "입고" 글자가 정확히 들어 있는지 확인하세요.</li>
         <li>전체 건강검진은 Apps Script에서 <b>runSelfTest</b> 실행 → 통과/실패 목록이 나옵니다.</li>
       </ul>
     </div>
@@ -191,41 +202,44 @@ dialog input,dialog select{width:100%; border:1px solid var(--line); border-radi
   <!-- ===== 설계가이드 ===== -->
   <section id="tab-design" class="hidden guide">
     <div class="card">
-      <h2>📐 설계가이드 — 이 시스템은 어떻게 만들어졌나</h2>
+      <h2>📐 설계가이드 — 이 시스템은 어떻게 만들어졌나 (v2.0)</h2>
 
       <h3>① 큰 그림 (3층 집)</h3>
       <div class="box">
         <b>노션(원본 창고)</b> → <b>GAS(매일 23시/월말 19시·20시에 창고를 훑는 관리인)</b> → <b>구글시트(복사 장부 9권 + 대장 2권)</b> → <b>이 웹앱(장부를 보고 인쇄하는 창구)</b>
       </div>
 
-      <h3>② 왜 노션을 안 고치나?</h3>
+      <h3>② v2.0에서 고친 3가지</h3>
+      <ul>
+        <li><b>카드 눌러도 안 열리던 문제</b> — v1.0은 존재하지도 않는 "data" 네비 버튼을 찾아 눌렀기 때문에 화면이 바뀌지 않았어요. v2.0은 버튼을 거치지 않고 <b>화면 섹션을 직접 전환</b>합니다.</li>
+        <li><b>7·8번(입고) 시트가 비어 있던 문제</b> — 세 가지 원인을 동시에 고쳤습니다: ⑴ 칸 하나씩 하나씩 쓰던 것을 <b>행 묶음 쓰기</b>로 바꿔 속도를 수백 배로 높임(6분 제한 초과 해결) ⑵ 앞 시트에서 오류가 나도 <b>뒤 시트는 반드시 실행</b>(시트별 try/catch) ⑶ 입고/출고 판별을 <b>제목 글자 우선</b>으로 바꿔 수식 오류에 영향받지 않게 함.</li>
+        <li><b>레이아웃</b> — 구글시트 헤더 <b>가운데 정렬</b> + <b>열 폭 자동 최적화</b>(내용에 맞는 최소 폭) 적용.</li>
+      </ul>
+
+      <h3>③ 왜 노션을 안 고치나?</h3>
       <p>기존 12개 로봇이 노션을 바꾸고 있어요. 여기가 같이 바꾸면 서로 밟아서 사고가 납니다. 그래서 이 시스템은 <b>읽기 전용</b> — 충돌 위험이 0입니다.</p>
 
-      <h3>③ "잠금"의 원리 (스냅사진 방식)</h3>
+      <h3>④ "잠금"의 원리 (스냅사진 방식)</h3>
       <p>확정 트리거가 도는 순간, 각 행의 값을 <b>00_확정대장</b>에 문자열로 통째로 저장합니다(스냅사진).
       이후 매일 연동 로봇은 ①대장에 없는 행 → 자유 갱신 ②대장에 있는 행 → <b>당시 비어있던 칸만</b> 새 값으로 채움(최초 입력), <b>값이 있던 칸은 절대 안 건드림</b>.
       이게 "노션이 A→B로 바꿔도 예전 값 A가 유지된다"는 요청의 정확한 구현입니다.</p>
 
-      <h3>④ 이중 출력 방지의 원리</h3>
+      <h3>⑤ 이중 출력 방지의 원리</h3>
       <p>월말 19시에 월간 시트에 올라간 페이지는 대장에 "확정 도장(페이지ID)"이 찍힙니다.
       다음 달 19시에 후보를 뽑을 때 도장 찍힌 페이지는 아예 후보에서 제외 → 같은 내역이 두 달에 걸쳐 두 번 인쇄되는 일이 없습니다.</p>
 
-      <h3>⑤ 입금+납품 규칙</h3>
+      <h3>⑥ 입금+납품 규칙</h3>
       <p>4·5번 시트 후보 = <b>출고 AND 이번 달에 입금일자 있음 AND 납품일자 존재</b>.
       입금만 있고 납품일자가 비었으면 이번 달에 안 나오고, 다음 달에 납품일자가 채워지는 순간 그 달 19시 리스트에 처음 등장합니다(이때도 대장 도장으로 중복 방지).</p>
 
-      <h3>⑥ 6번 시트의 특별 규칙</h3>
+      <h3>⑦ 6번 시트의 특별 규칙</h3>
       <p>말일 19시 기준 <b>집계월 = 해당월 직전월</b>인 출고 건만 모읍니다. (예: 12/31 19시 → 집계월 2026-11)</p>
 
-      <h3>⑦ 수정이력의 두 통로</h3>
+      <h3>⑧ 수정이력의 두 통로</h3>
       <ul>
         <li><b>웹앱에서 고침</b> → GAS가 기록(이전값·변경값·확정예외 여부까지)</li>
         <li><b>구글시트에서 직접 고침</b> → 시트의 onEdit이 자동 감지해 같은 대장에 기록</li>
       </ul>
-      <p>그래서 "어디서 바꿨는지"와 무관하게 역사가 한 곳에 모입니다.</p>
-
-      <h3>⑧ 시트 구조</h3>
-      <p>9개 데이터 시트 + <b>00_확정대장</b>(잠금 대장) + <b>00_수정이력</b>(역사책) + <b>보관_번호_YYYY-MM</b>(월말 자동 사본). 마지막 숨김 열에 페이지ID를 넣어 노션 행과 1:1로 연결합니다. 시트 열 순서와 총계 규칙(총 갯수/총합)은 <b>runSelfTest</b>가 요청서 표와 글자 단위로 대조 검증합니다.</p>
 
       <h3>⑨ 트리거 3개 (설치 시 자동 생성)</h3>
       <ul>
@@ -261,10 +275,26 @@ dialog input,dialog select{width:100%; border:1px solid var(--line); border-radi
  * Code.gs [배포 > 웹앱] 주소를 아래 GAS_URL 에 붙여넣으세요.
  * 예: const GAS_URL = 'https://script.google.com/macros/s/AKfy..../exec';
  * ================================================================ */
-const GAS_URL = 'https://script.google.com/macros/s/AKfycbwkXIOTi0wI-K6utjGwWWml0zZNSNND1l7QX6N3j2cZ2q_kAJ4VpLhO-4DSX-SqFPw/exec';
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbyruJvcPFRGZ7Eqq2uKrWLaAelQrT3FsQaH-vcW-H-9Z5p7uYcWCu6KJFGc6qEfHhHF/exec';
 
 let meta = [], curNo = 0, curData = null, curFilters = {};
 let editCtx = null;
+
+/* ---------- 화면 전환 (v2.0 핵심 수정: 존재하는 섹션을 직접 전환) ---------- */
+const TABS = ['sheets','data','history','manual','design'];
+function showTab(name) {
+  TABS.forEach(t => {
+    const el = document.getElementById('tab-' + t);
+    if (el) el.classList.toggle('hidden', t !== name);
+  });
+  document.querySelectorAll('nav button').forEach(b =>
+    b.classList.toggle('on', b.dataset.tab === name));
+}
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  showTab(b.dataset.tab);
+  if (b.dataset.tab === 'history') loadHistory();
+});
+function backToList() { showTab('sheets'); }
 
 /* ---------- GAS 호출 ---------- */
 async function call(action, params = {}) {
@@ -294,23 +324,7 @@ function fmt(v) {
   return v;
 }
 
-/* ---------- 탭 ---------- */
-document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
-  document.querySelectorAll('nav button').forEach(x => x.classList.remove('on'));
-  b.classList.add('on');
-  ['sheets','data','history','manual','design'].forEach(t => {
-    const el = document.getElementById('tab-' + t);
-    if (el) el.classList.toggle('hidden', t !== b.dataset.tab);
-  });
-  if (b.dataset.tab === 'history') loadHistory();
-});
-function showTab(name) {
-  const b = document.querySelector('nav button[data-tab="' + name + '"]');
-  if (b) b.click();
-}
-function backToList() { showTab('sheets'); }
-
-/* ---------- 시트 목록 ---------- */
+/* ---------- 시트 목록 + 진단 ---------- */
 async function loadMeta() {
   const g = document.getElementById('sheetGrid');
   try {
@@ -319,7 +333,7 @@ async function loadMeta() {
     const info = meta.find(m => m.kind === 'info');
     if (info) {
       document.getElementById('syncStatus').textContent =
-        '마지막 연동(23시): ' + info.lastSync23 + ' · 마지막 확정(19시): ' + info.lastFinal19 + ' · 마지막 잠금(20시): ' + info.lastConfirm20;
+        '마지막 연동(23시): ' + info.lastSync23 + ' (' + (info.lastSyncCounts || '') + ') · 마지막 확정(19시): ' + info.lastFinal19 + ' · 마지막 잠금(20시): ' + info.lastConfirm20;
     }
     g.innerHTML = meta.filter(m => m.kind !== 'info').map(m => {
       const cls = m.kind === 'monthly' ? 'm' : '';
@@ -333,12 +347,35 @@ async function loadMeta() {
     g.innerHTML = `<div class="loading">⚠️ ${esc(e.message)}</div>`;
     document.getElementById('syncStatus').textContent = '연결 안 됨';
   }
+  loadDiagnostics();
+}
+async function loadDiagnostics() {
+  const box = document.getElementById('diagBox');
+  try {
+    const d = await call('diagnostics');
+    const chips = [];
+    if (d.notion) {
+      chips.push(`<div class="dchip">노션 전체 ${d.notion.total}건</div>`);
+      chips.push(`<div class="dchip">출고 ${d.notion.out}건 → 1·2·3번</div>`);
+      chips.push(`<div class="dchip">입고 ${d.notion.inn}건 → 7·8번</div>`);
+      if (d.notion.inn === 0) chips.push(`<div class="dchip warn">입고 0건: 노션 제목(입출고)에 "입고" 글자 확인!</div>`);
+      if (d.notion.out === 0) chips.push(`<div class="dchip warn">출고 0건: 노션 제목(입출고)에 "출고" 글자 확인!</div>`);
+    } else if (d.notionError) {
+      chips.push(`<div class="dchip warn">노션 조회 실패: ${esc(d.notionError)}</div>`);
+    } else {
+      chips.push(`<div class="dchip warn">NOTION_TOKEN 미등록</div>`);
+    }
+    d.sheets.forEach(s => chips.push(`<div class="dchip">${s.no}번: ${s.rows}행</div>`));
+    box.innerHTML = chips.join('');
+  } catch (e) {
+    box.innerHTML = `<div class="dchip warn">${esc(e.message)}</div>`;
+  }
 }
 
 /* ---------- 시트 데이터 ---------- */
 function openSheet(no) {
   curNo = no; curFilters = {};
-  showTab('data');
+  showTab('data');               /* v2.0: 네비 버튼이 아니라 섹션을 직접 연다 */
   buildFilterBar();
   loadData(no);
 }
@@ -441,7 +478,6 @@ async function confirmEdit() {
     loadData(curNo, true);
   } catch (e) {
     if (e.message && e.message.indexOf('잠긴') >= 0) {
-      /* GAS가 재확인 요구 시 — 웹앱은 바로 confirm=true로 처리 */
       try {
         await call('edit', { sheetNo: curNo, rowNo: ri, colHeader: col, newValue: nv, confirm: true });
         document.getElementById('editDlg').close();
@@ -460,7 +496,7 @@ async function loadHistory() {
   const sel = document.getElementById('histFilter');
   try {
     const d = await call('history', { sheetNo: Number(sel.value || 0) });
-    if (sel.options.length <= 1) {
+    if (sel.options.length <= 1 && meta.length) {
       meta.filter(m => m.kind !== 'info').forEach(m => {
         const o = document.createElement('option'); o.value = m.no; o.textContent = m.no + '번 · ' + m.name; sel.appendChild(o);
       });
@@ -482,5 +518,6 @@ async function loadHistory() {
 /* ---------- 시작 ---------- */
 loadMeta();
 </script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"4edd5f8ec12a48cfa682ab8261b80a79","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
