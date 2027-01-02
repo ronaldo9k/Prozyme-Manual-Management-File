@@ -7,8 +7,8 @@
 <link rel="icon" type="image/png" href="KJS.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="푸로찜총판 수동장부 [최종]">
-<title>푸로찜총판 수동장부 [최종]</title>
+<meta name="apple-mobile-web-app-title" content="푸로찜총판 수동장부 양식 시스템 [최종] v10.0">
+<title>푸로찜총판 수동장부 양식 시스템 [최종] v10.0</title>
 <style>
 :root{
   --navy:#14203a; --navy2:#1f3358; --ink:#16202e; --sub:#6b7a90;
@@ -104,12 +104,20 @@ dialog input,dialog select{width:100%; border:1px solid var(--line); border-radi
 .dyear[open] summary::before{content:'▼ '}
 .dyear summary:hover{background:#dbeafe}
 .dyear .dlist{margin-top:6px}
+
+/* ===== [v10.0 패치] 확정월 상태 점검 표 ===== */
+.fcheck{margin-top:10px}
+.fcheck table{min-width:520px}
+.fcheck .ok{color:var(--green); font-weight:800}
+.fcheck .bad{color:var(--red); font-weight:800}
+.fcheck td{white-space:nowrap}
+.watchnote{font-size:11.5px; color:var(--sub); margin:6px 0 0; line-height:1.6}
 </style>
 </head>
 <body>
 
 <header>
-  <h1>📋 푸로찜총판 수동장부 [최종]</h1>
+  <h1>📋 푸로찜총판 수동장부 양식 시스템 [최종] v10.0</h1>
   <div class="st" id="syncStatus">연결 확인 중…</div>
 </header>
 
@@ -124,10 +132,14 @@ dialog input,dialog select{width:100%; border:1px solid var(--line); border-radi
   <!-- ===== 시트 목록 ===== -->
   <section id="tab-sheets">
     <div class="card">
-      <div style="display:flex; justify-content:space-between; align-items:center">
-        <b>생성된 시트 (9개 + 관리 2개)</b>
-        <button class="btn ghost" onclick="loadMeta()">🔄 새로고침</button>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap">
+        <b>생성된 시트 (9개 + 관리 3개)</b>
+        <div style="display:flex; gap:6px; flex-wrap:wrap">
+          <button class="btn green" id="watchBtn" onclick="runWatchNow()">⚡ 지금 완결 확인 실행</button>
+          <button class="btn ghost" onclick="loadMeta()">🔄 새로고침</button>
+        </div>
       </div>
+      <p class="watchnote" id="watchNote"></p>
       <p style="color:var(--sub); font-size:12px; margin:6px 0 12px">
         파란 배지 = 매일 23시 자동연동 시트 / 초록 배지 = 완결 월간확정(출력용) 시트. <b>카드를 누르면 내용이 열립니다.</b>
       </p>
@@ -137,6 +149,7 @@ dialog input,dialog select{width:100%; border:1px solid var(--line); border-radi
       <b>🩺 노션 연동 진단</b>
       <p style="color:var(--sub); font-size:12px; margin:6px 0 0">노션 "푸로찜 입출고 DB"를 <b>납품일자 기준 2026년 1월 이후</b>로 연도 총합 / 월별로 나눠 실시간 건수를 보여줍니다. 버튼을 누르면 1번(출고)·7번(입고)과 같은 속성값으로 목록이 열립니다. <b>확정된 달은 4·5·6번(출고) / 9번(입고) 시트를 골라 출력할 수 있습니다.</b> <b>지난 연도의 월별 버튼은 기본 접혀 있고, 눌러서 펼칠 수 있습니다.</b></p>
       <div class="diag" id="diagBox"><div class="loading" style="padding:10px">확인 중…</div></div>
+      <div class="fcheck" id="finalCheckBox"></div>
       <div id="diagLists"></div>
     </div>
   </section>
@@ -214,7 +227,7 @@ dialog input,dialog select{width:100%; border:1px solid var(--line); border-radi
 
       <h3>6. 인쇄하기</h3>
       <p>시트를 연 뒤 <b>🖨 이 시트 인쇄 (A4)</b> 버튼 → 인쇄 화면에서 "용지: A4, 가로/세로 선택" 하면 표 전체가 예쁘게 나옵니다.
-      <b>[2026-12-26 개선]</b> 인쇄에는 아래 "푸로찜총판 수동장부 [최종]" 제목과 표 <b>딱 한 벀만</b> 나옵니다(화면의 목록·필터는 인쇄에서 자동 제외 — 같은 내용이 2번 인쇄되던 문제를 고쳤어요).
+      <b>[2026-12-26 개선]</b> 인쇄에는 아래 "푸로찜총판 수동장부 양식 시스템 [최종] v10.0" 제목과 표 <b>딱 한 벀만</b> 나옵니다(화면의 목록·필터는 인쇄에서 자동 제외 — 같은 내용이 2번 인쇄되던 문제를 고쳤어요).
       지난달 보관본을 인쇄하려면 시트 화면 오른쪽 위 <b>보관본 선택</b>에서 달을 고르세요.</p>
 
       <h3>7. 필터 사용법 (v10.0 신규)</h3>
@@ -229,6 +242,7 @@ dialog input,dialog select{width:100%; border:1px solid var(--line); border-radi
         <li><b>매일 23시</b> → 1,2,3,7,8번 시트를 노션과 비교해 갱신(추가/수정). 잠긴 행은 무시.</li>
         <li><b>매월 말일 19시</b> → 안전망. 아직 확정 안 된 그 달을 확정(이미 완결로 확정됐으면 건너뜀).</li>
         <li><b>매월 말일 20시</b> → 1,2,3,7,8번 시트 값도 그달 기준으로 고정(잠금).</li>
+        <li><b>⚡ 지금 완결 확인 실행</b>(시트 목록 맨 위 버튼) → 기다리지 않고 <b>지금 바로</b> 위 "매시간" 확인을 한 번 돌립니다. 결과는 카드 위에 문장으로 표시됩니다.</li>
       </ul>
 
       <h3>9. 혹시 안 되면</h3>
@@ -293,6 +307,63 @@ dialog input,dialog select{width:100%; border:1px solid var(--line); border-radi
         <li>monthlyTick20 — 매일 20시에 깨어나 <b>말일 판정</b> 후에만 일간 시트 잠금</li>
       </ul>
       <p>GAS는 "매월 말일" 트리거가 없어서, 매일 도는 트리거가 "내일이 1일인가?"를 확인하는 방식으로 정확히 말일에만 일합니다.</p>
+
+      <h3>⑨ 어느 트리거가 어느 시트를 움직이나? (질문 1의 답)</h3>
+      <p>트리거는 4개뿐이고, <b>각자 맡은 시트가 코드에 못 박혀</b> 있습니다. 4·5·6·9번(월간확정)을 움직이는 것은
+      <b>finalizeWatch(매시간)</b> 와 <b>monthlyTick19(말일 19시 안전망)</b> 두 개입니다.</p>
+      <div class="box">
+        <b>finalizeWatch</b> (매시간) → 완결 100%인 달을 찾아 4·5·6·9번을 <b>그 자리에서</b> 확정 · <b>본체</b><br>
+        <b>monthlyTick19</b> (매일 19시 → 말일만 동작) → 아직 확정 안 된 그 달을 확정 · <b>안전망</b><br>
+        <b>dailySync23</b> (매일 23시) → <b>1·2·3·7·8번만</b> 갱신 (4·5·6·9번은 <b>한 번도 손대지 않음</b>)<br>
+        <b>monthlyTick20</b> (매일 20시 → 말일만 동작) → <b>1·2·3·7·8번</b> 값 잠금(스냅사진)
+      </div>
+      <p>그래서 <b>"23시 연동이 끝났는데 4번이 비어 있다"는 것은 고장이 아니라 정상</b>입니다. 4·5·6·9번은 23시 로봇이 아니라
+      매시간 도는 finalizeWatch가 채웁니다.</p>
+
+      <h3>⑩ 카드의 "OO행 · 잠금 OO행 · 열 OO개" 읽는 법 (질문 2의 답)</h3>
+      <p>이 세 숫자는 <b>서로 다른 곳을 셉니다.</b></p>
+      <ul>
+        <li><b>OO행</b> = <u>그 시트 탭에 지금 남아 있는 데이터 줄 수</u> (countDataRows_). <b>확정할 때마다 지워지고 다시 쓰입니다.</b></li>
+        <li><b>잠금 OO행</b> = <u>00_확정대장에 그 시트 번호로 누적된 도장(스냅사진) 개수</u>. <b>한 번 찍으면 지워지지 않습니다.</b></li>
+        <li><b>열 OO개</b> = 그 시트의 열 정의 개수 (4번=11, 5번=9, 6번=10, 9번=9).</li>
+      </ul>
+      <div class="box">
+        🧒 쉬운 비유 — <b>시트 탭은 "오늘의 칠판"</b>(확정할 때마다 지우고 그 달 것만 다시 씀),
+        <b>00_확정대장은 "도장 수첩"</b>(한 번 찍으면 절대 안 지우고 계속 쌓임).<br>
+        그래서 <b>"0행 · 잠금 427행"은 모순이 아니라 정상 조합</b>입니다. 수첩에는 도장이 427개 있는데, 오늘 칠판에는 아직 안 써진 상태일 뿐입니다.
+      </div>
+
+      <h3>⑪ 그런데 "완성됨"은 잘 보이는데 왜 0행인가?</h3>
+      <p>가장 중요한 포인트입니다. <b>진단 영역의 연도/월별 목록 버튼은 시트 탭을 읽는 것이 아니라, 노션을 그때그때 다시 읽어서 만듭니다</b>
+      (rangeList → fetchAllInoutPages_ + 4·5·6·9번과 <b>똑같은 확정 규칙</b>으로 즉석 계산).
+      그래서 "화면에 완성 목록이 잘 나오는 것"은 시트 탭에 그 건수가 들어 있다는 증거가 아닙니다.</p>
+      <p>탭이 0행이 되는 진짜 이유는 셋 중 하나입니다.</p>
+      <ul>
+        <li><b>①</b> 마지막으로 확정된 달이 그 시트에 <b>0건</b>이었음 — finalizeMonthly_ 가 <b>탭을 통째로 비우고(clearData_)</b> 그 달 것만 쓰는데, 쓸 것이 0건이면 빈 탭이 됩니다.</li>
+        <li><b>②</b> 후보가 0건 — <b>다른 달</b>에 이미 도장 찍힌 페이지는 이중 출력 방지를 위해 제외됩니다.</li>
+        <li><b>③</b> 헤더가 정의와 달라 데이터 행이 삭제됨 — 예전 verifyHeaderRow_ 는 헤더가 한 글자라도 다르면 데이터 행을 지웠고,
+        이미 확정된 달은 시그니처가 같아 다시 채워지지 않아 <b>0행으로 고정</b>될 수 있었습니다. <b>(이번 패치에서 월간 시트는 헤더 비교로 지우지 않게 막았습니다)</b></li>
+      </ul>
+
+      <h3>⑫ [패치 1] ⚡ 지금 완결 확인 실행 버튼</h3>
+      <p>시트 목록 맨 위에 <b>⚡ 지금 완결 확인 실행</b> 버튼을 넣었습니다. 누르면 웹앱이 GAS의 <b>watchNow</b> 를 호출해
+      <b>finalizeWatch 를 즉시 한 번</b> 돌립니다(매시간을 기다리지 않음). 버튼 아래 문장에
+      "몇 개월 점검 · 몇 건 확정"과 로그가 표시되고, 끝나면 시트 목록·진단이 자동으로 새로 고쳐집니다.
+      노션은 여전히 <b>읽기만</b> 합니다(쓰기 0건).</p>
+
+      <h3>⑬ [패치 2] 🧾 00_확정월상태 기준 점검표 (+ 자동 복구)</h3>
+      <p>진단 카드 안에 <b>확정월 점검표</b>를 추가했습니다. 00_확정월상태의 <b>시트별건수(JSON)</b> 와
+      실제 시트 줄 수를 비교해 <b>✔(같음) / ⚠(다름)</b> 로 보여주고, 칸에 마우스를 올리면
+      <b>확정 건수 · 보관본 줄 수 · 지금 시트 줄 수</b>가 나옵니다. (가장 최근 확정월만 "지금 시트"와 비교, 지난 달은 <b>보관_시트</b>와 비교)</p>
+      <p>그리고 <b>finalizeWatch 에 자동 복구</b>를 넣었습니다. 확정 기록(시그니처)은 그대로인데 시트 줄 수가 어긋나면
+      (예: 시트가 비었거나 다른 달 내용이면) <b>같은 규칙으로 그 달을 다시 채웁니다</b>. 새로 만드는 것이 아니라
+      이미 있는 확정 기록을 기준으로 <b>시트만 다시 그리는 것</b>이라 내용은 100% 같습니다.</p>
+
+      <h3>⑭ 이번 패치가 건드린 곳 / 안 건드린 곳</h3>
+      <ul>
+        <li><b>건드린 곳</b> — verifyHeaderRow_ 에 "월간 시트는 지우지 않음" 한 줄, getFinalCheck_·finalHealNeeded_ 신규 함수 2개, getDiagnostics_ 끝에 finalCheck 1개 추가, finalizeWatch 의 "이미 확정됨" 분기에 시트 복구 try/catch 추가, index.html 에 버튼 1개 + 점검표 + 설계가이드 ⑨~⑭.</li>
+        <li><b>안 건드린 곳</b> — 9개 시트의 열 구성·합계 규칙·잠금(스냅사진)·수정이력·onEdit·트리거 4개·확정 판정식·보관본 규칙·노션 읽기 전용 원칙·GAS_URL.</li>
+      </ul>
     </div>
   </section>
 </main>
@@ -320,9 +391,9 @@ dialog input,dialog select{width:100%; border:1px solid var(--line); border-radi
  * Code.gs [배포 > 웹앱] 주소를 아래 GAS_URL 에 붙여넣으세요.
  * 예: const GAS_URL = 'https://script.google.com/macros/s/AKfy..../exec';
  * ================================================================ */
-const GAS_URL = 'https://script.google.com/macros/s/AKfycbzri_6A4i3ofGe7v8e4Hsiw343S3NQC1wgkWWsTQe9uKE4xD8mQDjqmZk0zSx8wQvtB/exec';
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbzDQKEe6-uHQcOwnxzbgTTWuFkP6COM8kAj8FE46Sc4RXkjMCm4yBEh2UzWauHUxXYB/exec';
 
-const SYS_TITLE = '푸로찜총판 수동장부 [최종]';
+const SYS_TITLE = '푸로찜총판 수동장부 양식 시스템 [최종] v10.0';
 
 let meta = [], curNo = 0, curData = null, curView = null;
 let textFilters = {}, facetSel = {}, nullSel = {}, showDone = false;
@@ -406,6 +477,70 @@ function num(v) {
   if (v === null || v === undefined || v === '') return null;
   const n = Number(String(v).replace(/,/g, ''));
   return isNaN(n) ? null : n;
+}
+
+/* ---------- [v10.0 패치] 지금 완결 확인 실행 (watchNow) ---------- */
+async function runWatchNow() {
+  const btn = document.getElementById('watchBtn');
+  const note = document.getElementById('watchNote');
+  const old = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ 완결 확인 중…'; }
+  if (note) note.textContent = '노션을 훑어 완결된 달이 있는지 확인하고 있어요… (10~60초 정도 걸립니다)';
+  try {
+    const r = await call('watchNow');
+    const changed = Number((r && r.changed) || 0);
+    const months = Number((r && r.months) || 0);
+    const log = (r && r.log) || [];
+    if (note) note.textContent = '결과: ' + months + '개월 점검 · 새로 확정(또는 시트 다시 채움) ' + changed + '건' +
+      (log.length ? ' — ' + log.slice(0, 3).join(' / ') : ' — 바뀐 내용 없음');
+    toast('완결 확인 완료 · ' + months + '개월 점검 · ' + changed + '건 확정');
+  } catch (e) {
+    if (note) note.textContent = '실패: ' + e.message;
+    toast('완결 확인 실패: ' + e.message);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = old; }
+    loadMeta();
+  }
+}
+
+/* ---------- [v10.0 패치] 00_확정월상태 기준 4·5·6·9번 시트 점검표 ---------- */
+function renderFinalCheck(fc) {
+  const el = document.getElementById('finalCheckBox');
+  if (!el) return;
+  if (!fc || fc.error) {
+    el.innerHTML = '<div class="dchip warn">확정월 점검 실패: ' + esc((fc && fc.error) || '응답 없음') + '</div>';
+    return;
+  }
+  if (!fc.rows || !fc.rows.length) {
+    el.innerHTML = '<div class="statusbar">아직 확정된 달이 없습니다. 완결된 달이 생기면 여기에 <b>4·5·6·9번 시트 점검표</b>가 나타납니다.</div>';
+    return;
+  }
+  const cell = (c) => {
+    const ok = c.res === '통과';
+    const title = '확정 ' + c.count + '건' +
+      (c.arch >= 0 ? ' · 보관본 ' + c.arch + '행' : ' · 보관본 없음') +
+      (c.live >= 0 ? ' · 지금 시트 ' + c.live + '행' : ' · 지금 시트(다른 달이라 비교 안 함)') ;
+    return `<td class="${ok ? 'ok' : 'bad'}" title="${esc(title)}">${c.count}건 ${ok ? '✔' : '⚠'}</td>`;
+  };
+  let html = '<div style="font-size:12.5px;font-weight:800;color:var(--navy);margin:4px 0 6px">' +
+    '🧾 00_확정월상태 기준 — 4·5·6·9번 시트 상태 (확정 ' + fc.months + '개월 · 점검 ' + esc(String(fc.at || '')) + ')</div>';
+  html += '<div class="tblwrap"><table><thead><tr>' +
+    '<th>확정월</th><th>확정일시</th><th>방식</th><th>4번</th><th>5번</th><th>6번</th><th>9번</th><th>완결도</th>' +
+    '</tr></thead><tbody>';
+  fc.rows.forEach(r => {
+    const bad = r.cells.filter(c => c.res !== '통과').length;
+    html += '<tr>' +
+      '<td style="font-weight:800">' + esc(r.month) + '</td>' +
+      '<td>' + esc(r.at) + '</td>' +
+      '<td>' + esc(r.by) + '</td>' +
+      r.cells.map(cell).join('') +
+      '<td>' + esc(r.sig) + (bad ? ' <span class="bad">⚠ ' + bad + '</span>' : ' <span class="ok">✔</span>') + '</td>' +
+      '</tr>';
+  });
+  html += '</tbody></table></div>';
+  html += '<div class="statusbar">✔ = 확정 기록과 시트(또는 보관본) 줄 수가 같음 · ⚠ = 다름(마우스를 올리면 숫자가 보입니다). ' +
+    '가장 최근 확정월만 "지금 시트"와 비교하고, 지난 달은 <b>보관본</b>과 비교합니다. ⚠가 있으면 매시간 <b>finalizeWatch</b> 가 자동으로 다시 채웁니다.</div>';
+  el.innerHTML = html;
 }
 
 /* ---------- 시트 목록 + 진단 ---------- */
@@ -522,9 +657,11 @@ async function loadDiagnostics() {
     html += '</div>';
     html += `<div class="statusbar">현재 연도 ${curY}년 월별은 펼쳐져 있고, 지난 연도(예: ${curY - 1}년)의 월별 버튼은 기본 접혀 있습니다. 접힌 제목을 누르면 펼쳐집니다. 연도 총합은 위 ① 버튼을 사용하세요.</div>`;
     lists.innerHTML = html;
+    renderFinalCheck(d.finalCheck);
   } catch (e) {
     box.innerHTML = `<div class="dchip warn">${esc(e.message)}</div>`;
     lists.innerHTML = '';
+    renderFinalCheck(null);
   }
 }
 
@@ -878,6 +1015,7 @@ async function loadHistory() {
 document.title = SYS_TITLE;
 loadMeta();
 </script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"4edd5f8ec12a48cfa682ab8261b80a79","spa":2}' crossorigin="anonymous"></script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"4edd5f8ec12a48cfa682ab8261b80a79","spa":2}' crossorigin="anonymous"></script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"4edd5f8ec12a48cfa682ab8261b80a79","spa":2}' crossorigin="anonymous"></script>
 </body>
